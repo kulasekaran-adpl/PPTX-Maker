@@ -73,6 +73,10 @@ export interface BpRectEl extends BpBase {
   shape: 'rect' | 'roundRect' | 'ellipse'
   fill: string | null
   fillOpacity: number // 0..1
+  /** premium gradient: when set, fill lerps to this colour at gradientAngle */
+  gradientTo?: string | null
+  gradientAngle?: number // CSS deg, default 135
+  shadow?: boolean // soft elevation shadow
   stroke: string | null
   strokeWidth: number // pt
   dash: 'solid' | 'dash' | 'dot'
@@ -108,12 +112,30 @@ export interface BpSvgEl extends BpBase {
 
 export type BpEl = BpTextEl | BpImageEl | BpRectEl | BpLineEl | BpTableEl | BpSvgEl
 
+/** One blurred colour glow on a page background ("blur colors in side only").
+ *  x/y are fractions of page width/height (0..1), r a fraction of page width. */
+export interface BpBgOrb {
+  x: number
+  y: number
+  r: number
+  color: string
+  opacity: number // 0..1
+}
+
 export interface BpPageBackground {
   color: string
   imageSrc: string
   imageFit: 'cover' | 'contain'
   overlay: string | null
   overlayOpacity: number // 0..1
+  /** premium cover effects (all optional in older saved docs) */
+  gradientTo?: string | null // gradient end colour (starts at `color`)
+  gradientAngle?: number // CSS deg, default 135
+  orbs?: BpBgOrb[] // blurred side/corner glows
+  blueprint?: boolean // order-blueprint line-art overlay, ink auto-adapts to bg
+  blueprintSeed?: number
+  grid?: boolean // graph-paper overlay
+  vignette?: boolean // soft edge darkening
 }
 
 export interface BpPage {
