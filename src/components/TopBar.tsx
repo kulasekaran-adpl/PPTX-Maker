@@ -88,7 +88,7 @@ export function TopBar({ onPresent }: { onPresent: () => void }) {
         <img src="logo/adpl-logo-blue.png" alt="ADPL" className="brand-logo" />
         <div className="brand-text">
           <b>Deck Studio</b>
-          <span>Sky-blue PPTX template</span>
+          {/* <span>Sky-blue PPTX template</span> */}
         </div>
       </div>
 
