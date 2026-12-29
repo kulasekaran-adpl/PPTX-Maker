@@ -128,6 +128,8 @@ export function ColorField({
   noneLabel = 'None',
   onBegin,
   onEnd,
+  swatches = SWATCHES,
+  placeholder = '#097DC2',
 }: {
   value: string | null
   onChange: (v: string | null) => void
@@ -136,6 +138,9 @@ export function ColorField({
   noneLabel?: string
   onBegin?: () => void
   onEnd?: () => void
+  /** palette shown in the popover (defaults to the PPTX sky swatches) */
+  swatches?: { name: string; value: string }[]
+  placeholder?: string
 }) {
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLSpanElement>(null)
@@ -187,7 +192,7 @@ export function ColorField({
             <input
               className="input"
               value={value ?? ''}
-              placeholder="#097DC2"
+              placeholder={placeholder}
               onChange={(e) => {
                 const v = e.target.value.trim()
                 if (/^#?[0-9a-fA-F]{6}$/.test(v)) onChange(v.startsWith('#') ? v.toUpperCase() : `#${v.toUpperCase()}`)

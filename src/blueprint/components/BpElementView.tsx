@@ -1,0 +1,469 @@
+import React from 'react'
+import type { BpEl, BpImageEl, BpLineEl, BpPage, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
+import { BP, BP_FONT_STACK, PAGE_H, PAGE_W } from '../tokens'
+import { hexToRgba } from '../../theme'
+
+/* ------------------------------------------------------------------
+ * The one Blueprint renderer. The canvas, page thumbnails, browser
+ * print output and the raster PDF all render through <PageView>, so
+ * what you see is byte-for-byte what you export (at the given zoom).
+ * Geometry is in points; `zoom` converts pt -> px (1 = 100%).
+ * ------------------------------------------------------------------ */
+
+export interface BpRenderCtx {
+  pageIndex: number
+  totalPages: number
+  company: string
+}
+
+/** Dynamic footer placeholders: {page} (zero-padded), {pageRaw}, {total}, {company}. */
+export function resolvePlaceholders(text: string, ctx: BpRenderCtx): string {
+  return text
+    .replace(/\{page\}/gi, String(ctx.pageIndex + 1).padStart(2, '0'))
+    .replace(/\{pageRaw\}/gi, String(ctx.pageIndex + 1))
+    .replace(/\{total\}/gi, String(ctx.totalPages))
+    .replace(/\{company\}/gi, ctx.company || '[COMPANY]')
+}
+
+/* --------------------------- rich text --------------------------- */
+
+interface BpRun {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  gelasio?: boolean
+  underline?: boolean
+}
+
+interface BpParagraph {
+  runs: BpRun[]
+  bullet: boolean
+  blank: boolean
+}
+
+const INLINE = /(\*\*[^*]+\*\*|\^[^^\n]+?\^|\*[^*\s][^*]*\*|__[^_]+__)/g
+
+/**
+ * Blueprint inline markup (character overrides):
+ *   **bold**   *italic accent*   ^Gelasio accent^   __underline__
+ * In styles flagged accentGelasio (Heading, Pull quote, …) an *italic*
+ * run renders in Gelasio Italic at the style's accent size — that is
+ * how accent words are built. ^…^ forces Gelasio anywhere.
+ */
+export function parseBpText(raw: string, bullets: boolean): BpParagraph[] {
+  const lines = (raw ?? '').replace(/\r\n/g, '\n').split('\n')
+  return lines.map((line) => {
+    if (line.trim() === '') return { runs: [], bullet: false, blank: true }
+    const forcedBullet = /^\s*[-•]\s+/.test(line)
+    const clean = forcedBullet ? line.replace(/^\s*[-•]\s+/, '') : line
+    const parts = clean.split(INLINE).filter((p) => p !== '')
+    const runs: BpRun[] = parts.map((p) => {
+      if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return { text: p.slice(2, -2), bold: true }
+      if (p.startsWith('^') && p.endsWith('^') && p.length > 2) return { text: p.slice(1, -1), gelasio: true, italic: true }
+      if (p.startsWith('__') && p.endsWith('__') && p.length > 4) return { text: p.slice(2, -2), underline: true }
+      if (p.startsWith('*') && p.endsWith('*') && p.length > 2) return { text: p.slice(1, -1), italic: true }
+      return { text: p }
+    })
+    if (runs.length === 0) runs.push({ text: '' })
+    return { runs, bullet: forcedBullet || bullets, blank: false }
+  })
+}
+
+/* ---------------------------- text body ---------------------------- */
+
+function TextBody({ el, zoom, ctx }: { el: BpTextEl; zoom: number; ctx: BpRenderCtx }) {
+  const paragraphs = parseBpText(resolvePlaceholders(el.text, ctx), el.bullets)
+  const linePx = (el.leading ?? el.size * el.lineSpacing) * zoom
+  const justify = el.valign === 'middle' ? 'center' : el.valign === 'bottom' ? 'flex-end' : 'flex-start'
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: justify,
+        alignItems: el.align === 'center' ? 'center' : el.align === 'right' ? 'flex-end' : 'stretch',
+        fontFamily: BP_FONT_STACK[el.font] ?? el.font,
+        fontSize: el.size * zoom,
+        fontWeight: el.weight,
+        fontStyle: el.italic ? 'italic' : 'normal',
+        color: el.color,
+        lineHeight: `${linePx}px`,
+        letterSpacing: `${el.charSpacing * zoom}px`,
+        textAlign: el.align,
+        textTransform: el.uppercase ? 'uppercase' : undefined,
+        padding: `${el.padding * zoom}px`,
+        boxSizing: 'border-box',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+      }}
+    >
+      {paragraphs.map((p, i) => {
+        if (p.blank)
+          return <div key={i} style={{ height: linePx * 0.55, flex: 'none' }} aria-hidden />
+        return (
+          <div
+            key={i}
+            style={{ display: 'flex', gap: 7 * zoom + 2, width: '100%', justifyContent: 'inherit', alignItems: 'flex-start' }}
+          >
+            {p.bullet && (
+              <span style={{ flex: 'none', lineHeight: `${linePx}px`, fontSize: el.size * zoom * 0.9, color: BP.blueMid }}>•</span>
+            )}
+            <span style={{ flex: p.bullet ? 1 : undefined }}>
+              {p.runs.map((r, j) => {
+                const isAccent = !!r.italic && el.accentGelasio && !r.bold
+                const gelasio = r.gelasio || isAccent
+                return (
+                  <span
+                    key={j}
+                    style={{
+                      fontFamily: gelasio ? BP_FONT_STACK.Gelasio : undefined,
+                      fontStyle: r.italic || r.gelasio || el.italic ? 'italic' : 'normal',
+                      fontWeight: r.bold ? 700 : undefined,
+                      textDecoration: r.underline || el.underline ? 'underline' : undefined,
+                      fontSize: isAccent ? el.size * el.accentScale * zoom : undefined,
+                    }}
+                  >
+                    {r.text}
+                  </span>
+                )
+              })}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/* --------------------------- element bodies --------------------------- */
+
+function RectBody({ el, zoom }: { el: BpRectEl; zoom: number }) {
+  const border =
+    el.stroke && el.strokeWidth > 0
+      ? `${Math.max(0.6, el.strokeWidth * zoom)}px ${el.dash === 'dash' ? 'dashed' : el.dash === 'dot' ? 'dotted' : 'solid'} ${el.stroke}`
+      : undefined
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        boxSizing: 'border-box',
+        background: el.fill ? hexToRgba(el.fill, el.fill.length === 9 ? parseInt(el.fill.slice(7), 16) / 255 : el.fillOpacity) : 'transparent',
+        border,
+        borderRadius: el.shape === 'ellipse' ? '50%' : el.shape === 'roundRect' ? el.radius * zoom : 0,
+      }}
+    />
+  )
+}
+
+function LineBody({ el, zoom }: { el: BpLineEl; zoom: number }) {
+  const wPx = Math.max(1, el.w * zoom)
+  const hPx = Math.max(1, el.h * zoom)
+  const thickness = Math.max(0.6, el.width * zoom)
+  const dasharray =
+    el.dash === 'dash' ? `${thickness * 5} ${thickness * 3.5}` : el.dash === 'dot' ? `${thickness * 1.2} ${thickness * 2.4}` : undefined
+  const diagonal = el.w > 18 && el.h > 18
+  return (
+    <svg width={wPx} height={hPx} viewBox="0 0 1 1" preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
+      <line
+        x1={diagonal ? 0 : el.w >= el.h ? 0 : 0.5}
+        y1={diagonal ? 0 : el.w >= el.h ? 0.5 : 0}
+        x2={diagonal ? 1 : el.w >= el.h ? 1 : 0.5}
+        y2={diagonal ? 1 : el.w >= el.h ? 0.5 : 1}
+        stroke={el.color}
+        strokeWidth={thickness}
+        strokeDasharray={dasharray}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
+
+function ImageBody({ el, zoom, interactive }: { el: BpImageEl; zoom: number; interactive: boolean }) {
+  if (!el.src) {
+    return (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: el.radius * zoom,
+          background: `linear-gradient(135deg, ${BP.blueDark} 0%, ${BP.blueMid} 55%, ${BP.navy} 115%)`,
+          border: '1px dashed rgba(255,255,255,0.45)',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            right: -40 * zoom - 10,
+            top: -40 * zoom - 10,
+            width: 180 * zoom + 40,
+            height: 180 * zoom + 40,
+            borderRadius: '50%',
+            background: 'rgba(0,168,235,0.28)',
+          }}
+        />
+        {interactive && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 10,
+              bottom: 10,
+              background: 'rgba(15,26,45,0.82)',
+              color: '#fff',
+              fontFamily: "'Montserrat', sans-serif",
+              fontSize: 10,
+              fontWeight: 600,
+              letterSpacing: 0.4,
+              padding: '4px 9px',
+              borderRadius: 999,
+            }}
+          >
+            Replace picture — Inspector → Replace picture
+          </div>
+        )}
+      </div>
+    )
+  }
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        borderRadius: el.radius * zoom,
+        border:
+          el.borderColor && el.borderWidth > 0
+            ? `${Math.max(0.6, el.borderWidth * zoom)}px solid ${el.borderColor}`
+            : undefined,
+        boxSizing: 'border-box',
+      }}
+    >
+      <img
+        src={el.src}
+        alt={el.alt}
+        draggable={false}
+        style={{ width: '100%', height: '100%', objectFit: el.fit === 'stretch' ? 'fill' : el.fit, objectPosition: 'center', display: 'block' }}
+      />
+    </div>
+  )
+}
+
+function TableBody({ el, zoom }: { el: BpTableEl; zoom: number }) {
+  const colCount = Math.max(1, ...el.rows.map((r) => r.length))
+  const safeCols =
+    el.columns && el.columns.length === colCount && el.columns.every((n) => Number.isFinite(n) && n > 0)
+      ? el.columns
+      : Array.from({ length: colCount }, () => 1 / colCount)
+  const sum = safeCols.reduce((a, b) => a + b, 0) || 1
+  const widths = safeCols.map((c) => `${(c / sum) * 100}%`)
+  const rule = `${Math.max(0.5, 0.75 * zoom)}px solid ${el.ruleColor}`
+  const pad = `${el.cellPadding * zoom}px ${Math.max(4, el.cellPadding * 1.15 * zoom)}px`
+  const bodyRows = el.headerRow ? el.rows.slice(1) : el.rows
+  const headRows = el.headerRow ? el.rows.slice(0, 1) : []
+
+  const renderCell = (text: string, isHeader: boolean, col: number) => (
+    <td
+      key={col}
+      style={{
+        padding: pad,
+        verticalAlign: 'top',
+        borderBottom: rule,
+        fontFamily: "'Montserrat', sans-serif",
+        fontSize: (isHeader ? el.headerSize : el.fontSize) * zoom,
+        lineHeight: isHeader ? 1.35 : 1.45,
+        fontWeight: isHeader ? 700 : col === 0 && el.firstColBold ? 700 : 400,
+        color: isHeader ? el.headerColor : col === 0 && el.firstColBold ? BP.navy : BP.navy,
+        textTransform: isHeader ? 'uppercase' : undefined,
+        letterSpacing: isHeader ? `${0.6 * zoom}px` : undefined,
+        background: isHeader ? el.headerFill : col === 0 && el.firstColBold ? 'rgba(232,244,251,0.55)' : 'transparent',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+      }}
+    >
+      {text || '\u00A0'}
+    </td>
+  )
+
+  return (
+    <div style={{ width: '100%', height: '100%', overflow: 'hidden', boxSizing: 'border-box' }}>
+      <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+        <colgroup>
+          {widths.map((w, i) => (
+            <col key={i} style={{ width: w }} />
+          ))}
+        </colgroup>
+        {headRows.length > 0 && <thead>{headRows.map((row, r) => <tr key={r}>{row.map((c, i) => renderCell(c, true, i))}</tr>)}</thead>}
+        <tbody>{bodyRows.map((row, r) => <tr key={r}>{row.map((c, i) => renderCell(c, false, i))}</tr>)}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function SvgBody({ el, interactive }: { el: BpSvgEl; interactive: boolean }) {
+  if (!el.markup?.trim()) {
+    return (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          border: '1.5px dashed rgba(0,129,188,0.55)',
+          background: 'rgba(232,244,251,0.5)',
+          boxSizing: 'border-box',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: BP.blueDark,
+          fontFamily: "'Montserrat', sans-serif",
+          fontSize: 11,
+          fontWeight: 600,
+        }}
+      >
+        {interactive ? 'Paste SVG markup in the Inspector' : ''}
+      </div>
+    )
+  }
+  return <div className="bp-svg" style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: el.markup }} />
+}
+
+/* ------------------------------ element ------------------------------ */
+
+export function BpElementView({
+  el,
+  zoom,
+  ctx,
+  interactive = false,
+  onPointerDown,
+}: {
+  el: BpEl
+  zoom: number
+  ctx: BpRenderCtx
+  interactive?: boolean
+  onPointerDown?: (e: React.PointerEvent) => void
+}) {
+  let inner: React.ReactNode = null
+  if (el.kind === 'text') {
+    inner = (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          background: el.fill ? hexToRgba(el.fill, 1) : undefined,
+          borderRadius: 3 * zoom,
+        }}
+      >
+        <TextBody el={el} zoom={zoom} ctx={ctx} />
+      </div>
+    )
+  } else if (el.kind === 'rect') inner = <RectBody el={el} zoom={zoom} />
+  else if (el.kind === 'line') inner = <LineBody el={el} zoom={zoom} />
+  else if (el.kind === 'image') inner = <ImageBody el={el as never} zoom={zoom} interactive={interactive} />
+  else if (el.kind === 'table') inner = <TableBody el={el} zoom={zoom} />
+  else inner = <SvgBody el={el} interactive={interactive} />
+
+  return (
+    <div
+      className="bp-el"
+      data-bpid={el.id}
+      data-kind={el.kind}
+      data-locked={el.locked ? '1' : undefined}
+      onPointerDown={onPointerDown}
+      style={{
+        position: 'absolute',
+        left: el.x * zoom,
+        top: el.y * zoom,
+        width: el.w * zoom,
+        height: el.h * zoom,
+        transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+        transformOrigin: 'center center',
+        opacity: el.opacity,
+        pointerEvents: interactive ? 'auto' : 'none',
+        cursor: interactive && !el.locked ? 'move' : 'default',
+      }}
+    >
+      <div style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>{inner}</div>
+    </div>
+  )
+}
+
+/* ------------------------------- page ------------------------------- */
+
+export interface PageViewProps {
+  page: BpPage
+  zoom: number
+  pageIndex: number
+  totalPages: number
+  company: string
+  interactive?: boolean
+  hideIds?: string[]
+  className?: string
+  style?: React.CSSProperties
+  onElementPointerDown?: (e: React.PointerEvent, id: string) => void
+}
+
+export function PageView({
+  page,
+  zoom,
+  pageIndex,
+  totalPages,
+  company,
+  interactive = false,
+  hideIds = [],
+  className,
+  style,
+  onElementPointerDown,
+}: PageViewProps) {
+  const ctx: BpRenderCtx = { pageIndex, totalPages, company }
+  const bg = page.bg
+  return (
+    <div
+      className={`bp-page ${className ?? ''}`}
+      style={{
+        position: 'relative',
+        width: PAGE_W * zoom,
+        height: PAGE_H * zoom,
+        overflow: 'hidden',
+        backgroundColor: '#FFFFFF',
+        flex: 'none',
+        ...style,
+      }}
+    >
+      {/* background on its own layer (same trick as SlideView) so the
+          rasteriser can never override / white-out the page colour */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          backgroundColor: bg.color,
+          backgroundImage: bg.imageSrc ? `url("${bg.imageSrc}")` : undefined,
+          backgroundSize: bg.imageFit === 'cover' ? 'cover' : 'contain',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
+      {bg.imageSrc && bg.overlay ? (
+        <div style={{ position: 'absolute', inset: 0, background: hexToRgba(bg.overlay, bg.overlayOpacity), pointerEvents: 'none' }} />
+      ) : null}
+      {page.elements.map((el) => {
+        if (el.hidden || hideIds.includes(el.id)) return null
+        return (
+          <BpElementView
+            key={el.id}
+            el={el}
+            zoom={zoom}
+            ctx={ctx}
+            interactive={interactive}
+            onPointerDown={onElementPointerDown ? (e) => onElementPointerDown(e, el.id) : undefined}
+          />
+        )
+      })}
+    </div>
+  )
+}

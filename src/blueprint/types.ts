@@ -1,0 +1,139 @@
+/* ------------------------------------------------------------------
+ * Blueprint document model.
+ * Geometry is stored in POINTS on a US Letter page (612 × 792 pt):
+ * 1 pt = 1 CSS px at 100% zoom, so the editor, the browser print
+ * pipeline and the PDF all share one exact coordinate space.
+ * ------------------------------------------------------------------ */
+
+export type BpHAlign = 'left' | 'center' | 'right' | 'justify'
+export type BpVAlign = 'top' | 'middle' | 'bottom'
+
+export interface BpBase {
+  id: string
+  name?: string
+  x: number // pt
+  y: number // pt
+  w: number // pt
+  h: number // pt
+  rotation: number // degrees, clockwise
+  opacity: number // 0..1
+  locked?: boolean
+  hidden?: boolean
+}
+
+export interface BpTextEl extends BpBase {
+  kind: 'text'
+  text: string // markup: **bold** · *italic/accent* · ^gelasio^ · __underline__
+  /** paragraph style id from tokens.ts (drives the Styles panel) */
+  styleId: string
+  font: string // 'Montserrat' | 'Gelasio'
+  weight: number // 300..800
+  size: number // pt
+  leading: number | null // pt; null = size * lineSpacing
+  lineSpacing: number // multiple, used when leading is null
+  color: string
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  /** italic runs render in Gelasio (the accent-word treatment) */
+  accentGelasio: boolean
+  accentScale: number // size multiplier for accent runs
+  uppercase: boolean
+  align: BpHAlign
+  valign: BpVAlign
+  charSpacing: number // pt
+  bullets: boolean
+  fill: string | null
+  padding: number // pt
+}
+
+export type BpImageFit = 'cover' | 'contain' | 'stretch'
+
+export interface BpImageEl extends BpBase {
+  kind: 'image'
+  src: string // data: URL or URL; '' renders an editable placeholder
+  fit: BpImageFit
+  radius: number // pt
+  borderColor: string | null
+  borderWidth: number // pt
+  alt: string
+}
+
+export interface BpRectEl extends BpBase {
+  kind: 'rect' // backgrounds, callout boxes, bars, chips
+  shape: 'rect' | 'roundRect' | 'ellipse'
+  fill: string | null
+  fillOpacity: number // 0..1
+  stroke: string | null
+  strokeWidth: number // pt
+  dash: 'solid' | 'dash' | 'dot'
+  radius: number // pt (roundRect)
+}
+
+export interface BpLineEl extends BpBase {
+  kind: 'line'
+  color: string
+  width: number // pt thickness
+  dash: 'solid' | 'dash' | 'dot'
+}
+
+export interface BpTableEl extends BpBase {
+  kind: 'table'
+  /** column widths as fractions of the table width (normalised on render) */
+  columns: number[]
+  rows: string[][] // rows[0] is the header row when headerRow is true
+  headerRow: boolean
+  headerFill: string
+  headerColor: string
+  firstColBold: boolean
+  ruleColor: string
+  cellPadding: number // pt
+  fontSize: number // pt (body)
+  headerSize: number // pt
+}
+
+export interface BpSvgEl extends BpBase {
+  kind: 'svg'
+  markup: string // inline SVG markup; '' renders a placeholder
+}
+
+export type BpEl = BpTextEl | BpImageEl | BpRectEl | BpLineEl | BpTableEl | BpSvgEl
+
+export interface BpPageBackground {
+  color: string
+  imageSrc: string
+  imageFit: 'cover' | 'contain'
+  overlay: string | null
+  overlayOpacity: number // 0..1
+}
+
+export interface BpPage {
+  id: string
+  /** template id it was built from ('blank' | 'cover' | …) */
+  templateId: string
+  name: string
+  bg: BpPageBackground
+  elements: BpEl[] // z-order = array order
+}
+
+export interface BlueprintDoc {
+  schema: number
+  id: string
+  title: string
+  /** replaces {company} in footers */
+  company: string
+  pages: BpPage[]
+}
+
+export interface BpProject {
+  doc: BlueprintDoc
+  savedAt: number
+  app: string
+}
+
+export const isBpText = (e: BpEl): e is BpTextEl => e.kind === 'text'
+export const isBpImage = (e: BpEl): e is BpImageEl => e.kind === 'image'
+export const isBpRect = (e: BpEl): e is BpRectEl => e.kind === 'rect'
+export const isBpLine = (e: BpEl): e is BpLineEl => e.kind === 'line'
+export const isBpTable = (e: BpEl): e is BpTableEl => e.kind === 'table'
+export const isBpSvg = (e: BpEl): e is BpSvgEl => e.kind === 'svg'

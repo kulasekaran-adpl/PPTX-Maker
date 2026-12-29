@@ -1323,3 +1323,437 @@ input[type='number'].input {
     width: 168px;
   }
 }
+
+/* ==================================================================
+   Blueprint Editor (bp-) — appended styles. PPTX rules above unchanged.
+   ================================================================== */
+
+.mode-switch {
+  flex: none;
+  background: var(--sky50);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px;
+}
+.mode-switch .btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.bp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.bp-tool-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 2px;
+}
+
+.bp-stage {
+  background: #fff;
+  box-shadow: var(--shadow-md);
+}
+.bp-page {
+  font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+}
+.bp-svg svg {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.bp-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.bp-guide-margin {
+  position: absolute;
+  border: 1px dashed rgba(0, 129, 188, 0.45);
+  box-sizing: border-box;
+}
+.bp-guide-gutter {
+  position: absolute;
+  background: rgba(0, 168, 235, 0.07);
+  border-left: 1px dashed rgba(0, 69, 123, 0.35);
+  border-right: 1px dashed rgba(0, 69, 123, 0.35);
+  box-sizing: border-box;
+}
+.bp-guide-v {
+  position: absolute;
+  width: 0;
+  border-left: 1px dashed rgba(0, 69, 123, 0.45);
+}
+.bp-guide-tag {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--brand-dark);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 3px;
+  line-height: 14px;
+}
+
+.bp-quick {
+  grid-template-columns: repeat(3, 1fr);
+}
+.bp-code {
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+  font-size: 10.5px;
+}
+
+/* template picker */
+.bp-template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bp-template-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px;
+}
+.bp-template-card:hover {
+  border-color: var(--brand);
+}
+.bp-template-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.bp-template-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bp-template-hint {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+.bp-template-apply {
+  width: 100%;
+  margin-top: 7px;
+}
+.bp-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 3.4;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.bp-wire {
+  position: absolute;
+  display: block;
+}
+.bp-thumb .head-block {
+  top: 7%;
+  left: 10%;
+  width: 56%;
+  height: 5%;
+  background: #0f1a2d;
+  border-radius: 2px;
+}
+.bp-thumb .dark-full {
+  inset: 0;
+  background: linear-gradient(135deg, #00457b, #0f1a2d 75%);
+}
+.bp-thumb .title-block {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 2px;
+}
+.bp-thumb .line-block {
+  height: 3%;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 2px;
+}
+.bp-thumb .logo-block {
+  width: 20%;
+  height: 6%;
+  border: 1px dashed rgba(255, 255, 255, 0.85);
+  border-radius: 2px;
+}
+.bp-thumb .toc-row {
+  left: 10%;
+  width: 80%;
+  height: 9%;
+  display: flex;
+  gap: 8%;
+  align-items: center;
+}
+.bp-thumb .toc-row i {
+  display: block;
+  width: 16%;
+  height: 72%;
+  background: #0081bc;
+  border-radius: 2px;
+}
+.bp-thumb .toc-row em {
+  display: block;
+  width: 62%;
+  height: 34%;
+  background: #c9e4f6;
+  border-radius: 2px;
+}
+.bp-thumb .col-block {
+  top: 19%;
+  height: 50%;
+  background: #e8f4fb;
+  border: 1px solid #c9e4f6;
+  border-radius: 3px;
+}
+.bp-thumb .callout-block {
+  left: 10%;
+  right: 10%;
+  bottom: 7%;
+  height: 10%;
+  background: #e8f4fb;
+  border-left: 3px solid #00a8eb;
+}
+.bp-thumb .stage-num {
+  top: 5%;
+  left: 10%;
+  width: 22%;
+  height: 11%;
+  background: #00a8eb;
+  opacity: 0.75;
+  border-radius: 3px;
+}
+.bp-thumb .stage-bar {
+  top: 41%;
+  left: 10%;
+  width: 80%;
+  height: 6%;
+  background: #00457b;
+  border-radius: 2px;
+}
+.bp-thumb .table-block {
+  top: 19%;
+  left: 10%;
+  width: 80%;
+  height: 50%;
+  border: 1px solid #c9e4f6;
+  border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, #0f1a2d 0 13%, #fff 13% 15%, #e8f4fb 15% 34%, #fff 34% 36%);
+}
+.bp-thumb .table-block.wide {
+  top: 16%;
+  height: 62%;
+}
+.bp-thumb .diagram-block {
+  top: 28%;
+  left: 10%;
+  width: 80%;
+  height: 34%;
+  display: flex;
+  align-items: center;
+  gap: 5%;
+  color: #0081bc;
+  font-size: 12px;
+}
+.bp-thumb .diagram-block i {
+  flex: 1;
+  height: 58%;
+  background: #0081bc;
+  border-radius: 4px;
+}
+.bp-thumb .faq-block {
+  width: 38%;
+  height: 13%;
+  background: #e8f4fb;
+  border-top: 3px solid #fec247;
+  border-radius: 2px;
+}
+.bp-thumb .blank-block {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: #969696;
+}
+
+/* paragraph styles + brand swatches + layers */
+.bp-style-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.bp-style-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.bp-style-btn:hover {
+  border-color: var(--brand);
+}
+.bp-style-btn[data-active='true'] {
+  border-color: #0081bc;
+  background: #e8f4fb;
+}
+.bp-style-preview {
+  width: 36px;
+  flex: none;
+  color: #0f1a2d;
+}
+.bp-style-name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink);
+}
+.bp-style-meta {
+  font-size: 10px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.bp-brand-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+}
+.bp-brand-sw {
+  aspect-ratio: 1;
+  border: 1px solid rgba(15, 26, 45, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+.bp-brand-sw:hover {
+  transform: scale(1.12);
+}
+.bp-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+}
+.bp-layer {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px 4px;
+  background: #fff;
+}
+.bp-layer.active {
+  border-color: #0081bc;
+  background: #e8f4fb;
+}
+.bp-layer.hidden-el {
+  opacity: 0.55;
+}
+.bp-layer-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 4px;
+  text-align: left;
+}
+.bp-layer-kind {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #0081bc;
+  font-weight: 700;
+  width: 46px;
+  flex: none;
+  text-align: left;
+}
+.bp-layer-name {
+  font-size: 11.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-layer-btn {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 3px;
+  flex: none;
+}
+
+/* ------------------------------ print ------------------------------ */
+
+.bp-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: Letter portrait;
+    margin: 0;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .bp-app {
+    display: none !important;
+  }
+  .bp-print-root {
+    display: block !important;
+  }
+  .bp-print-page {
+    width: 612pt;
+    height: 792pt;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .bp-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

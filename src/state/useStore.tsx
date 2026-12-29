@@ -157,8 +157,15 @@ export const makeStarter = (): Deck => ({
   ].map((id) => newSlide(id)),
 })
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const hist = useHistory<Deck>(makeStarter())
+export function StoreProvider({
+  children,
+  active = true,
+}: {
+  children: React.ReactNode
+  /** when false (Blueprint mode is showing) global undo/shortcut listeners stand down */
+  active?: boolean
+}) {
+  const hist = useHistory<Deck>(makeStarter(), 90, active)
   const deck = hist.state
 
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -655,6 +662,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   /* ---------------------------- shortcuts --------------------------- */
 
   useEffect(() => {
+    if (!active) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)

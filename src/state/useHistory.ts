@@ -27,7 +27,7 @@ export interface HistoryApi<T> {
   reset: (value: T) => void
 }
 
-export function useHistory<T>(initial: T, limit = 90): HistoryApi<T> {
+export function useHistory<T>(initial: T, limit = 90, enabled = true): HistoryApi<T> {
   const [, forceRender] = useReducer((n: number) => n + 1, 0)
   const ref = useRef<T>(initial)
   const past = useRef<Entry<T>[]>([])

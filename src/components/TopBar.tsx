@@ -5,10 +5,19 @@ import { buildPptx, exportFileName } from '../export/exportPptx'
 import { buildPdf } from '../export/exportPdf'
 import { downloadBlob, toDataUrl } from '../lib/util'
 import { SKY } from '../theme'
+import { ModeSwitch, type AppMode } from './ModeSwitch'
 
 type FontMode = 'slides-safe' | 'as-designed'
 
-export function TopBar({ onPresent }: { onPresent: () => void }) {
+export function TopBar({
+  onPresent,
+  mode,
+  onModeChange,
+}: {
+  onPresent: () => void
+  mode?: AppMode
+  onModeChange?: (mode: AppMode) => void
+}) {
   const store = useStore()
   const { deck, patchDeck, undo, redo, canUndo, canRedo, setBusy, toast, currentSlide } = store
   const [menu, setMenu] = useState(false)
