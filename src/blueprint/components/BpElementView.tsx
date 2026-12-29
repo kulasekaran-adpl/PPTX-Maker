@@ -2,6 +2,7 @@ import React from 'react'
 import type { BpEl, BpImageEl, BpLineEl, BpPage, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
 import { BP, BP_FONT_STACK, PAGE_H, PAGE_W } from '../tokens'
 import { hexToRgba } from '../../theme'
+import { blueprintArtMarkup, inkIsLightForBg, shadeHex } from '../factories'
 
 /* ------------------------------------------------------------------
  * The one Blueprint renderer. The canvas, page thumbnails, browser
@@ -145,15 +146,22 @@ function RectBody({ el, zoom }: { el: BpRectEl; zoom: number }) {
     el.stroke && el.strokeWidth > 0
       ? `${Math.max(0.6, el.strokeWidth * zoom)}px ${el.dash === 'dash' ? 'dashed' : el.dash === 'dot' ? 'dotted' : 'solid'} ${el.stroke}`
       : undefined
+  const alpha = el.fill && el.fill.length === 9 ? parseInt(el.fill.slice(7), 16) / 255 : el.fillOpacity
+  const background = !el.fill
+    ? 'transparent'
+    : el.gradientTo && el.fill.startsWith('#') && el.gradientTo.startsWith('#')
+      ? `linear-gradient(${el.gradientAngle ?? 135}deg, ${hexToRgba(el.fill, alpha)} 0%, ${hexToRgba(el.gradientTo, alpha)} 100%)`
+      : hexToRgba(el.fill, alpha)
   return (
     <div
       style={{
         width: '100%',
         height: '100%',
         boxSizing: 'border-box',
-        background: el.fill ? hexToRgba(el.fill, el.fill.length === 9 ? parseInt(el.fill.slice(7), 16) / 255 : el.fillOpacity) : 'transparent',
+        background,
         border,
         borderRadius: el.shape === 'ellipse' ? '50%' : el.shape === 'roundRect' ? el.radius * zoom : 0,
+        boxShadow: el.shadow ? `0 ${Math.max(2, 7 * zoom)}px ${Math.max(5, 20 * zoom)}px rgba(15,26,45,0.24)` : undefined,
       }}
     />
   )
@@ -342,7 +350,13 @@ function TableBody({ el, zoom }: { el: BpTableEl; zoom: number }) {
         color: isHeader ? el.headerColor : col === 0 && el.firstColBold ? BP.navy : BP.navy,
         textTransform: isHeader ? 'uppercase' : undefined,
         letterSpacing: isHeader ? `${0.6 * zoom}px` : undefined,
-        background: isHeader ? el.headerFill : col === 0 && el.firstColBold ? 'rgba(232,244,251,0.55)' : 'transparent',
+        background: isHeader
+          ? el.headerFill.startsWith('#')
+            ? `linear-gradient(180deg, ${shadeHex(el.headerFill, 0.22)} 0%, ${el.headerFill} 100%)`
+            : el.headerFill
+          : col === 0 && el.firstColBold
+            ? 'rgba(232,244,251,0.55)'
+            : 'transparent',
         whiteSpace: 'pre-wrap',
         wordBreak: 'break-word',
       }}
@@ -352,7 +366,17 @@ function TableBody({ el, zoom }: { el: BpTableEl; zoom: number }) {
   )
 
   return (
-    <div style={{ width: '100%', height: '100%', overflow: 'hidden', boxSizing: 'border-box' }}>
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        boxSizing: 'border-box',
+        border: `${Math.max(0.6, 1 * zoom)}px solid #D8DEE4`,
+        borderRadius: Math.max(2, 6 * zoom),
+        boxShadow: `0 ${Math.max(1, 3 * zoom)}px ${Math.max(3, 10 * zoom)}px rgba(15,26,45,0.10)`,
+      }}
+    >
       <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
         <colgroup>
           {widths.map((w, i) => (
@@ -494,22 +518,81 @@ export function PageView({
         ...style,
       }}
     >
-      {/* background on its own layer (same trick as SlideView) so the
-          rasteriser can never override / white-out the page colour */}
+      {/* Layered page background on its own layer (same trick as SlideView)
+          so the rasteriser can never override / white-out the page colour:
+          colour → gradient → image → overlay → blur glows → order-blueprint
+          art (ink auto-adapts to the page colour) → graph grid → vignette.
+          All effects are procedural CSS/SVG — covers need no image uploads. */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
           backgroundColor: bg.color,
-          backgroundImage: bg.imageSrc ? `url("${bg.imageSrc}")` : undefined,
-          backgroundSize: bg.imageFit === 'cover' ? 'cover' : 'contain',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
+          backgroundImage: bg.gradientTo
+            ? `linear-gradient(${bg.gradientAngle ?? 135}deg, ${bg.color} 0%, ${bg.gradientTo} 100%)`
+            : undefined,
         }}
       />
+      {bg.imageSrc ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage: `url("${bg.imageSrc}")`,
+            backgroundSize: bg.imageFit === 'cover' ? 'cover' : 'contain',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+          }}
+        />
+      ) : null}
       {bg.imageSrc && bg.overlay ? (
         <div style={{ position: 'absolute', inset: 0, background: hexToRgba(bg.overlay, bg.overlayOpacity), pointerEvents: 'none' }} />
+      ) : null}
+      {(bg.orbs ?? []).map((o, i) => (
+        <div
+          key={i}
+          style={{
+            position: 'absolute',
+            left: `calc(${o.x * 100}% - ${o.r * PAGE_W * zoom}px)`,
+            top: `calc(${o.y * 100}% - ${o.r * PAGE_W * zoom}px)`,
+            width: o.r * PAGE_W * 2 * zoom,
+            height: o.r * PAGE_W * 2 * zoom,
+            borderRadius: '50%',
+            background: `radial-gradient(circle, ${hexToRgba(o.color, o.opacity)} 0%, ${hexToRgba(o.color, 0)} 68%)`,
+            pointerEvents: 'none',
+          }}
+        />
+      ))}
+      {bg.blueprint ? (
+        <div
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+          dangerouslySetInnerHTML={{
+            __html: blueprintArtMarkup(PAGE_W, PAGE_H, inkIsLightForBg(bg.gradientTo ?? bg.color), bg.blueprintSeed ?? 7),
+          }}
+        />
+      ) : null}
+      {bg.grid ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage: `linear-gradient(to right, ${inkIsLightForBg(bg.gradientTo ?? bg.color) ? 'rgba(255,255,255,0.07)' : 'rgba(0,69,123,0.08)'} 1px, transparent 1px), linear-gradient(to bottom, ${inkIsLightForBg(bg.gradientTo ?? bg.color) ? 'rgba(255,255,255,0.07)' : 'rgba(0,69,123,0.08)'} 1px, transparent 1px)`,
+            backgroundSize: `${24 * zoom}px ${24 * zoom}px`,
+          }}
+        />
+      ) : null}
+      {bg.vignette ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            background: 'radial-gradient(ellipse 92% 82% at 50% 45%, transparent 55%, rgba(6,11,20,0.30) 100%)',
+          }}
+        />
       ) : null}
       {page.elements.map((el) => {
         if (el.hidden || hideIds.includes(el.id)) return null

@@ -1832,3 +1832,51 @@ input[type='number'].input {
   border-radius: 9px;
   padding: 5px;
 }
+
+/* ------------- Blueprint: page cover-editor controls ------------- */
+.bp-bg-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.bp-bg-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 5px;
+  border: 1px solid #d8dee4;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #0f1a2d;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.bp-bg-preset:hover {
+  border-color: #0081bc;
+}
+.bp-bg-preset.bp-on {
+  border-color: #0081bc;
+  background: #e8f4fb;
+  box-shadow: inset 0 0 0 1px #0081bc;
+}
+.bp-bg-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 26, 45, 0.18);
+  flex: none;
+}
+.bp-bg-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.btn.tiny.bp-on {
+  background: #0f1a2d;
+  color: #fff;
+  border-color: #0f1a2d;
+}

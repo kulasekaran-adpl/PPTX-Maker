@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import type { BpEl, BpImageEl, BpLineEl, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
+import type { BpBgOrb, BpEl, BpImageEl, BpLineEl, BpPageBackground, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
 import { useBlueprintStore } from '../state/useBlueprintStore'
 import { BP, BP_FONTS, BP_FONT_STACK, BP_SWATCHES, PAGE_H, PAGE_W, PARAGRAPH_STYLES, type BpParagraphStyle } from '../tokens'
 import { T } from '../factories'
@@ -469,6 +469,38 @@ function ElementInspector() {
             </Field>
           </Row>
           <Row>
+            <ColorField
+              label="Gradient to"
+              value={rect.gradientTo ?? null}
+              swatches={BP_SWATCHES}
+              placeholder="#00457B"
+              allowNone
+              onChange={(v) => apply({ gradientTo: v })}
+            />
+            <div className="field">
+              <span className="field-label">Angle</span>
+              <Seg
+                value={String(rect.gradientAngle ?? 135)}
+                onChange={(v) => apply({ gradientAngle: Number(v) } as Partial<BpEl>)}
+                options={[
+                  { value: '90', label: '→' },
+                  { value: '135', label: '↘' },
+                  { value: '180', label: '↓' },
+                  { value: '225', label: '↙' },
+                ]}
+              />
+            </div>
+          </Row>
+          <Row cols={1}>
+            <button
+              type="button"
+              className={`btn tiny wide ${rect.shadow ? 'bp-on' : ''}`}
+              onClick={() => apply({ shadow: !rect.shadow })}
+            >
+              {rect.shadow ? '✓ ' : ''}Drop shadow
+            </button>
+          </Row>
+          <Row>
             <div className="field">
               <span className="field-label">Dash</span>
               <Seg
@@ -689,6 +721,97 @@ function PageAndDocSettings() {
     toast(`Inserted “${st.label}” text — edit it on the canvas`, 'ok')
   }
 
+  /* -------- cover-page background editor (no image uploads needed) -------- */
+  const bg = currentPage.bg
+  const patchBg = (patch: Partial<BpPageBackground>, label: string) =>
+    patchPage({ bg: { ...bg, ...patch } }, label)
+
+  const GRADIENTS: { name: string; from: string; to: string | null; angle: number }[] = [
+    { name: 'None', from: BP.white, to: null, angle: 135 },
+    { name: 'Midnight', from: BP.navy, to: BP.blueDark, angle: 135 },
+    { name: 'Royal', from: BP.blueDark, to: BP.blueMid, angle: 90 },
+    { name: 'Lagoon', from: BP.blueMid, to: BP.blueBright, angle: 135 },
+    { name: 'Ember', from: BP.yellow, to: BP.orange, angle: 135 },
+    { name: 'Frost', from: BP.white, to: BP.calloutTint, angle: 135 },
+  ]
+  const GLOWS: { name: string; orbs: BpBgOrb[] }[] = [
+    { name: 'None', orbs: [] },
+    {
+      name: 'Side glows',
+      orbs: [
+        { x: 0, y: 0.16, r: 0.36, color: BP.blueBright, opacity: 0.5 },
+        { x: 1, y: 0.84, r: 0.32, color: BP.orange, opacity: 0.35 },
+      ],
+    },
+    {
+      name: 'Corners',
+      orbs: [
+        { x: 0, y: 0, r: 0.3, color: BP.blueMid, opacity: 0.4 },
+        { x: 1, y: 0, r: 0.26, color: BP.blueBright, opacity: 0.35 },
+        { x: 0, y: 1, r: 0.26, color: BP.yellow, opacity: 0.25 },
+        { x: 1, y: 1, r: 0.3, color: BP.orange, opacity: 0.3 },
+      ],
+    },
+    { name: 'Top aura', orbs: [{ x: 0.5, y: 0, r: 0.48, color: BP.blueBright, opacity: 0.4 }] },
+    { name: 'Bottom aura', orbs: [{ x: 0.5, y: 1, r: 0.48, color: BP.blueMid, opacity: 0.4 }] },
+  ]
+  const COVER_PRESETS: { name: string; patch: Partial<BpPageBackground> }[] = [
+    {
+      name: 'Midnight Blueprint',
+      patch: {
+        color: BP.navy, gradientTo: BP.blueDark, gradientAngle: 135, blueprint: true, blueprintSeed: 23,
+        grid: false, vignette: true,
+        orbs: [
+          { x: 0, y: 0.14, r: 0.34, color: BP.blueBright, opacity: 0.45 },
+          { x: 1, y: 0.86, r: 0.3, color: BP.orange, opacity: 0.3 },
+        ],
+      },
+    },
+    {
+      name: 'Aurora Blur',
+      patch: {
+        color: BP.navy, gradientTo: BP.blueMid, gradientAngle: 120, blueprint: false,
+        grid: false, vignette: true,
+        orbs: [
+          { x: 0.05, y: 0.2, r: 0.42, color: BP.blueBright, opacity: 0.55 },
+          { x: 0.95, y: 0.75, r: 0.38, color: BP.yellow, opacity: 0.35 },
+          { x: 0.8, y: 0.1, r: 0.22, color: BP.orange, opacity: 0.3 },
+        ],
+      },
+    },
+    {
+      name: 'Royal Gradient',
+      patch: { color: BP.blueDark, gradientTo: BP.blueMid, gradientAngle: 90, blueprint: false, grid: false, vignette: false, orbs: [] },
+    },
+    {
+      name: 'Frost Graph',
+      patch: { color: BP.white, gradientTo: BP.calloutTint, gradientAngle: 135, blueprint: false, grid: true, vignette: false, orbs: [] },
+    },
+    {
+      name: 'Ember Edge',
+      patch: {
+        color: BP.navy, gradientTo: BP.blueDark, gradientAngle: 160, blueprint: true, blueprintSeed: 41,
+        grid: false, vignette: true,
+        orbs: [
+          { x: 1, y: 0.6, r: 0.34, color: BP.orange, opacity: 0.5 },
+          { x: 0, y: 0.1, r: 0.26, color: BP.yellow, opacity: 0.3 },
+        ],
+      },
+    },
+    {
+      name: 'Slate Paper',
+      patch: {
+        color: BP.calloutTint, gradientTo: BP.white, gradientAngle: 150, blueprint: true, blueprintSeed: 9,
+        grid: true, vignette: false, orbs: [],
+      },
+    },
+  ]
+  const bgToggle = (label: string, on: boolean, onClick: () => void) => (
+    <button type="button" className={`btn tiny bp-bg-toggle ${on ? 'bp-on' : ''}`} onClick={onClick}>
+      {on ? '✓ ' : ''}{label}
+    </button>
+  )
+
   return (
     <div className="panel-body">
       <Section title={`Page ${currentIndex + 1} · ${currentPage.name}`}>
@@ -700,13 +823,93 @@ function PageAndDocSettings() {
         <p className="hint">
           Template: <b>{currentPage.templateId}</b> · {currentPage.elements.length} elements · Letter portrait 612 × 792 pt, margins 60 pt.
         </p>
+        <p className="hint" style={{ marginTop: 0 }}>
+          Cover editor — colour, gradient and blur glows sit under the page elements and adapt automatically (the blueprint ink switches for dark
+          pages). No image upload needed.
+        </p>
         <ColorField
           label="Page background"
-          value={currentPage.bg.color}
+          value={bg.color}
           swatches={BP_SWATCHES}
           placeholder="#FFFFFF"
-          onChange={(v) => patchPage({ bg: { ...currentPage.bg, color: v ?? BP.white } }, 'Page background')}
+          onChange={(v) => patchBg({ color: v ?? BP.white }, 'Page background')}
         />
+        <div className="field">
+          <span className="field-label">Gradient</span>
+          <div className="bp-bg-presets">
+            {GRADIENTS.map((g) => (
+              <button
+                key={g.name}
+                type="button"
+                className={`bp-bg-preset ${(bg.gradientTo ?? null) === g.to && (g.to === null || bg.color === g.from) ? 'bp-on' : ''}`}
+                title={g.name}
+                onClick={() => patchBg({ color: g.from, gradientTo: g.to, gradientAngle: g.angle }, `Gradient ${g.name}`)}
+              >
+                <span className="bp-bg-swatch" style={{ background: g.to ? `linear-gradient(135deg, ${g.from}, ${g.to})` : g.from }} />
+                <span>{g.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <span className="field-label">Gradient angle</span>
+          <Seg
+            value={String(bg.gradientAngle ?? 135)}
+            onChange={(v) => patchBg({ gradientAngle: Number(v) }, 'Gradient angle')}
+            options={[
+              { value: '90', label: '→' },
+              { value: '135', label: '↘' },
+              { value: '180', label: '↓' },
+              { value: '225', label: '↙' },
+            ]}
+          />
+        </div>
+        <div className="field">
+          <span className="field-label">Blur glows — soft colour blooms</span>
+          <div className="bp-bg-presets">
+            {GLOWS.map((g) => (
+              <button
+                key={g.name}
+                type="button"
+                className={`bp-bg-preset ${(bg.orbs?.length ?? 0) === g.orbs.length ? 'bp-on' : ''}`}
+                onClick={() => patchBg({ orbs: g.orbs }, `Blur glows ${g.name}`)}
+              >
+                <span>{g.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <span className="field-label">Effects</span>
+          <div className="bp-bg-toggles">
+            {bgToggle('Blueprint art', !!bg.blueprint, () => patchBg({ blueprint: !bg.blueprint }, 'Blueprint art'))}
+            {bgToggle('Graph grid', !!bg.grid, () => patchBg({ grid: !bg.grid }, 'Graph grid'))}
+            {bgToggle('Vignette', !!bg.vignette, () => patchBg({ vignette: !bg.vignette }, 'Vignette'))}
+          </div>
+        </div>
+        <div className="field">
+          <span className="field-label">Cover presets — one click</span>
+          <div className="bp-bg-presets">
+            {COVER_PRESETS.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                className="bp-bg-preset"
+                onClick={() => patchBg(p.patch, `Cover preset ${p.name}`)}
+              >
+                <span
+                  className="bp-bg-swatch"
+                  style={{
+                    background: p.patch.gradientTo
+                      ? `linear-gradient(135deg, ${p.patch.color}, ${p.patch.gradientTo})`
+                      : (p.patch.color ?? '#FFFFFF'),
+                  }}
+                />
+                <span>{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <input
           ref={bgRef}
           type="file"
@@ -716,25 +919,25 @@ function PageAndDocSettings() {
             const f = e.target.files?.[0]
             if (f) {
               const src = await normalizeUpload(f, 2400)
-              patchPage({ bg: { ...currentPage.bg, imageSrc: src } }, 'Page background image')
+              patchBg({ imageSrc: src }, 'Page background image')
             }
             e.target.value = ''
           }}
         />
         <button className="btn tiny wide" onClick={() => bgRef.current?.click()}>
-          {currentPage.bg.imageSrc ? 'Choose a different background image…' : 'Upload background image…'}
+          {bg.imageSrc ? 'Choose a different background image…' : 'Upload background image…'}
         </button>
-        {currentPage.bg.imageSrc && (
+        {bg.imageSrc && (
           <>
-            <img className="bg-thumb" src={currentPage.bg.imageSrc} alt="" />
+            <img className="bg-thumb" src={bg.imageSrc} alt="" />
             <div className="row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-              <button className="btn tiny" onClick={() => patchPage({ bg: { ...currentPage.bg, imageFit: 'cover' } })}>
+              <button className="btn tiny" onClick={() => patchBg({ imageFit: 'cover' }, 'Background fill')}>
                 Fill
               </button>
-              <button className="btn tiny" onClick={() => patchPage({ bg: { ...currentPage.bg, imageFit: 'contain' } })}>
+              <button className="btn tiny" onClick={() => patchBg({ imageFit: 'contain' }, 'Background fit')}>
                 Fit
               </button>
-              <button className="btn tiny danger" onClick={() => patchPage({ bg: { ...currentPage.bg, imageSrc: '' } })}>
+              <button className="btn tiny danger" onClick={() => patchBg({ imageSrc: '' }, 'Remove background image')}>
                 Remove
               </button>
             </div>

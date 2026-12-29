@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useBlueprintStore } from '../state/useBlueprintStore'
 import { BP_TEMPLATES } from '../templates'
 import { BP, PAGE_H, PAGE_W } from '../tokens'
-import { IMG, L, R, SVGEL, TABLE, T } from '../factories'
+import { IMG, L, R, SVGEL, TABLE, T, inkIsLightForBg } from '../factories'
 import {
   makeBlueprintArt,
   makeCallout,
@@ -295,7 +295,10 @@ function BlueprintToolbar() {
     else if (kind === 'mosaicArt') addElements(makeMosaicArt(60, s.y, 492, 224))
     else if (kind === 'stageHeader') addElements(makeStageHeader(60, s.y, 492, 1, 'Discover', 'What is really going wrong — and for whom?'))
     else if (kind === 'graphPaper') addElements(makeGraphPaper(60, s.y, 492, 160))
-    else if (kind === 'blueprintArt') addElements(makeBlueprintArt(60, s.y, 492, 320, false))
+    else if (kind === 'blueprintArt')
+      addElements(
+        makeBlueprintArt(60, s.y, 492, 320, inkIsLightForBg(currentPage.bg.gradientTo ?? currentPage.bg.color)),
+      )
     else if (kind === 'wheel') addElements(makeWheel(s.x - 170, s.y - 170, 340))
     else if (kind === 'chartPanel') addElements(makeChartPanel(60, s.y, 492, 268))
     else if (kind === 'layers') addElements(makeLayers(60, s.y, 492, 264))

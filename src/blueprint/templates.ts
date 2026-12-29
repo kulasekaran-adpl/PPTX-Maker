@@ -48,6 +48,13 @@ const whiteBg = (): BpPageBackground => ({
   imageFit: 'cover',
   overlay: null,
   overlayOpacity: 0.35,
+  gradientTo: null,
+  gradientAngle: 135,
+  orbs: [],
+  blueprint: false,
+  blueprintSeed: 7,
+  grid: false,
+  vignette: false,
 })
 
 const navyBg = (): BpPageBackground => ({ ...whiteBg(), color: BP.navy })
@@ -88,7 +95,7 @@ const cover: BpTemplate = {
   build: () => ({
     templateId: 'cover',
     name: 'Cover',
-    bg: navyBg(),
+    bg: { ...navyBg(), gradientTo: BP.blueDark, gradientAngle: 135, vignette: true, orbs: [ { x: 0, y: 0.12, r: 0.34, color: BP.blueBright, opacity: 0.45 }, { x: 1, y: 0.88, r: 0.3, color: BP.blueMid, opacity: 0.4 } ] },
     elements: [
       R(0, 0, 612, 792, BP.navy, { name: 'Cover field' }),
       IMG(0, 0, 612, 792, '', { name: 'Cover background image', alt: 'Cover background' }),
@@ -345,7 +352,7 @@ const backCover: BpTemplate = {
   build: () => ({
     templateId: 'back-cover',
     name: 'Back cover',
-    bg: navyBg(),
+    bg: { ...navyBg(), gradientTo: BP.blueDark, gradientAngle: 135, vignette: true, orbs: [ { x: 0, y: 0.85, r: 0.32, color: BP.blueBright, opacity: 0.4 }, { x: 1, y: 0.1, r: 0.26, color: BP.orange, opacity: 0.3 } ] },
     elements: [
       R(0, 0, 612, 792, BP.navy, { name: 'Back cover field' }),
       IMG(0, 0, 612, 792, '', { name: 'Back cover image', alt: 'Back cover background' }),
@@ -448,7 +455,7 @@ const wheel: BpTemplate = {
   build: (opts) => ({
     templateId: 'wheel',
     name: 'Stage wheel',
-    bg: navyBg(),
+    bg: { ...navyBg(), gradientTo: BP.blueDark, gradientAngle: 135, blueprint: true, blueprintSeed: 23, vignette: true, orbs: [ { x: 0, y: 0.5, r: 0.3, color: BP.blueBright, opacity: 0.35 }, { x: 1, y: 0.14, r: 0.26, color: BP.orange, opacity: 0.28 } ] },
     elements: [
       ...makeBlueprintArt(0, 0, 612, 792, true, { seed: 23 }),
       R(CONTENT_X, 56, CONTENT_W, 78, null, { name: 'Wheel header border', stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }),
@@ -608,7 +615,7 @@ const darkStats: BpTemplate = {
     return {
       templateId: 'dark-stats',
       name: 'Dark stats & lessons',
-      bg: navyBg(),
+      bg: { ...navyBg(), gradientTo: BP.blueDark, gradientAngle: 135, blueprint: true, blueprintSeed: 31, vignette: true, orbs: [ { x: 0, y: 0.1, r: 0.28, color: BP.blueBright, opacity: 0.35 }, { x: 1, y: 0.9, r: 0.28, color: BP.blueMid, opacity: 0.35 } ] },
       elements: [
         ...makeBlueprintArt(0, 0, 612, 792, true, { seed: 31 }),
         ...makeGraphPaper(CONTENT_X, 56, CONTENT_W, 70, true),
@@ -699,6 +706,45 @@ const partners: BpTemplate = {
   }),
 }
 
+/* ---------------------------- colour divider ---------------------------- */
+
+/** Full-colour section divider for mid-document pages (e.g. page 8 of 16):
+ *  gradient + blurred side glows + order-blueprint art, all from the page
+ *  background layer — no elements needed, edit everything in Page settings. */
+const colorDivider: BpTemplate = {
+  id: 'color-divider',
+  name: 'Color divider',
+  hint: 'Full-colour page — gradient, blur glows, blueprint art',
+  build: (opts) => ({
+    templateId: 'color-divider',
+    name: 'Color divider',
+    bg: {
+      color: BP.navy,
+      imageSrc: '',
+      imageFit: 'cover',
+      overlay: null,
+      overlayOpacity: 0.35,
+      gradientTo: BP.blueDark,
+      gradientAngle: 135,
+      orbs: [
+        { x: 0.0, y: 0.16, r: 0.36, color: BP.blueBright, opacity: 0.5 },
+        { x: 1.0, y: 0.84, r: 0.32, color: BP.orange, opacity: 0.35 },
+        { x: 0.86, y: 0.08, r: 0.18, color: BP.yellow, opacity: 0.28 },
+      ],
+      blueprint: true,
+      blueprintSeed: 17,
+      grid: false,
+      vignette: true,
+    },
+    elements: [
+      T(60, 298, 492, 14, 'SECTION', 'eyebrow', { name: 'Divider eyebrow', color: BP.yellow, align: 'center', size: 11, charSpacing: 4 }),
+      T(60, 322, 492, 64, opts?.heading ?? 'A new *chapter*', 'heading', { name: 'Divider title', color: BP.white, align: 'center', size: 44 }),
+      R(276, 398, 60, 4, BP.yellow, { name: 'Divider rule', gradientTo: BP.orange, gradientAngle: 90 }),
+      T(116, 422, 380, 44, 'One framing sentence for the section that follows — short, confident, and impossible to misread.', 'body', { name: 'Divider text', color: '#C9D6E4', align: 'center', size: 11, leading: 16 }),
+    ],
+  }),
+}
+
 /* -------------------------------- blank -------------------------------- */
 
 const blank: BpTemplate = {
@@ -715,6 +761,7 @@ export const BP_TEMPLATES: BpTemplate[] = [
   chart,
   twoColumn,
   wheel,
+  colorDivider,
   stageOpener,
   acrossStages,
   outcomes,
