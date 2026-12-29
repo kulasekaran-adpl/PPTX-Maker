@@ -8,7 +8,7 @@ import type { BpEl, BpPage, BpPageBackground } from './types'
 import { uid } from '../lib/util'
 import { BP, COL_L, COL_R, CONTENT_W, CONTENT_X, FOOTER_Y } from './tokens'
 import { IMG, L, R, SVGEL, TABLE, T } from './factories'
-import { makeCallout, makeCapabilityTable, makeChip, makeStageBar } from './components'
+import { makeCallout, makeCapabilityTable, makeChip, makePictureBox, makePullQuote, makeStageBar } from './components'
 
 export interface TemplateOpts {
   heading?: string
@@ -76,6 +76,8 @@ const cover: BpTemplate = {
       R(0, 0, 612, 792, BP.navy, { name: 'Cover field' }),
       IMG(0, 0, 612, 792, '', { name: 'Cover background image', alt: 'Cover background' }),
       R(0, 0, 612, 792, BP.navy, { name: 'Cover overlay', fillOpacity: 0.38 }),
+      R(438, -84, 272, 272, null, { name: 'Cover ring large', shape: 'ellipse', stroke: BP.blueBright, strokeWidth: 1.2, fillOpacity: 0, opacity: 0.55 }),
+      R(486, -36, 176, 176, null, { name: 'Cover ring small', shape: 'ellipse', stroke: BP.yellow, strokeWidth: 1, fillOpacity: 0, opacity: 0.5 }),
       ...logoPlaceholder(60, 54, BP.white),
       T(60, 196, 492, 20, '2026 Edition', 'cover-edition', { name: 'Edition line', color: BP.yellow }),
       T(60, 228, 492, 168, 'Blueprint for the *Order-First* Enterprise', 'cover-title', {
@@ -114,7 +116,11 @@ const contents: BpTemplate = {
       ['Stage 3 · Deliver', 'Move from blueprint to backlog without losing the thread'],
       ['Stage 4 · Adopt', 'Make the new rhythm stick — governance, metrics, habits'],
     ]
-    const els: BpEl[] = [...headingBlock('Contents', opts?.heading ?? "What's *inside*"), ...footerEls()]
+    const els: BpEl[] = [
+      ...headingBlock('Contents', opts?.heading ?? "What's *inside*"),
+      L(116, 176, 0, 472, '#D8DEE4', { name: 'Contents spine' }),
+      ...footerEls(),
+    ]
     items.forEach(([title, desc], i) => {
       const y = 168 + i * 86
       els.push(
@@ -160,6 +166,8 @@ const twoColumn: BpTemplate = {
         'body',
         { name: 'Right text' },
       ),
+      ...makePictureBox(COL_L.x, 432, COL_L.w, 104, { caption: 'Supporting visual — replace the picture' }),
+      ...makePullQuote(COL_R.x, 432, COL_R.w, '“The page should be usable in the meeting, without anyone presenting it.”', '— Programme sponsor', 104),
       ...makeCallout(CONTENT_X, 560, CONTENT_W, 92, 'The takeaway', 'Close the page with the single sentence you want carried into the next conversation.'),
       ...footerEls(),
     ],
@@ -181,6 +189,7 @@ const stage: BpTemplate = {
       name: `Stage ${n} · ${name}`,
       bg: whiteBg(),
       elements: [
+        T(396, 28, 180, 150, String(n), 'stage-number', { name: 'Stage ghost number', color: BP.blueBright, opacity: 0.1, size: 150, align: 'right' }),
         T(CONTENT_X, 52, 150, 84, String(n), 'stage-number', { name: 'Stage number' }),
         ...makeChip(204, 78, `Stage ${n}`, 'navy'),
         T(CONTENT_X, 148, CONTENT_W, 48, name, 'stage-name', { name: 'Stage name' }),
@@ -298,9 +307,10 @@ const faq: BpTemplate = {
       const w = col === 0 ? COL_L.w : COL_R.w
       const y = 164 + row * 172
       els.push(
-        R(x, y, 30, 3, BP.yellow, { name: `FAQ ${i + 1} marker` }),
-        T(x, y + 12, w, 30, q, 'subhead', { name: `FAQ ${i + 1} question` }),
-        T(x, y + 44, w, 84, a, 'body', { name: `FAQ ${i + 1} answer` }),
+        R(x, y, 26, 26, BP.navy, { name: `FAQ ${i + 1} disc`, shape: 'ellipse' }),
+        T(x, y + 5, 26, 17, String(i + 1), 'chip', { name: `FAQ ${i + 1} number`, color: BP.yellow, align: 'center' }),
+        T(x + 38, y + 3, w - 38, 20, q, 'subhead', { name: `FAQ ${i + 1} question` }),
+        T(x + 38, y + 36, w - 38, 84, a, 'body', { name: `FAQ ${i + 1} answer` }),
       )
     })
     return { templateId: 'faq', name: 'FAQ grid', bg: whiteBg(), elements: els }
@@ -321,6 +331,8 @@ const backCover: BpTemplate = {
       R(0, 0, 612, 792, BP.navy, { name: 'Back cover field' }),
       IMG(0, 0, 612, 792, '', { name: 'Back cover image', alt: 'Back cover background' }),
       R(0, 0, 612, 792, BP.navy, { name: 'Back cover overlay', fillOpacity: 0.42 }),
+      R(438, -84, 272, 272, null, { name: 'Back cover ring large', shape: 'ellipse', stroke: BP.blueBright, strokeWidth: 1.2, fillOpacity: 0, opacity: 0.55 }),
+      R(486, -36, 176, 176, null, { name: 'Back cover ring small', shape: 'ellipse', stroke: BP.yellow, strokeWidth: 1, fillOpacity: 0, opacity: 0.5 }),
       ...logoPlaceholder(60, 54, BP.white),
       T(60, 220, 492, 120, 'Start with *order*.', 'cover-title', { name: 'Back cover heading', color: BP.white, accentGelasio: true, size: 44, leading: 48 }),
       T(

@@ -184,73 +184,133 @@ function LineBody({ el, zoom }: { el: BpLineEl; zoom: number }) {
 }
 
 function ImageBody({ el, zoom, interactive }: { el: BpImageEl; zoom: number; interactive: boolean }) {
-  if (!el.src) {
-    return (
+  const frame = el.frame ?? 'clean'
+  const radiusPx = Math.max(0, el.radius * zoom)
+  const cardPad = frame === 'card' ? Math.max(5, 12 * zoom) : 0
+  const hairline = Math.max(0.6, 0.9 * zoom)
+  const border =
+    el.borderColor && el.borderWidth > 0
+      ? `${Math.max(0.6, el.borderWidth * zoom)}px solid ${el.borderColor}`
+      : frame === 'keyline' || frame === 'caption' || frame === 'card'
+        ? `${hairline}px solid #D8DEE4`
+        : undefined
+  const shadow =
+    el.shadow || frame === 'card'
+      ? `0 ${Math.max(2, 16 * zoom)}px ${Math.max(4, 38 * zoom)}px rgba(15,26,45,0.28)`
+      : undefined
+  const caption = el.caption?.trim()
+  const hairStep = Math.max(10, 26 * zoom)
+
+  const placeholder = (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: `radial-gradient(ellipse 62% 52% at 86% 8%, rgba(0,168,235,0.55), transparent 62%), radial-gradient(ellipse 72% 62% at 8% 92%, rgba(0,129,188,0.5), transparent 66%), radial-gradient(ellipse 46% 38% at 58% 104%, rgba(254,194,71,0.16), transparent 62%), linear-gradient(135deg, ${BP.blueDark} 0%, ${BP.navy} 80%)`,
+      }}
+    >
       <div
         style={{
-          width: '100%',
-          height: '100%',
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: el.radius * zoom,
-          background: `linear-gradient(135deg, ${BP.blueDark} 0%, ${BP.blueMid} 55%, ${BP.navy} 115%)`,
-          border: '1px dashed rgba(255,255,255,0.45)',
-          boxSizing: 'border-box',
+          position: 'absolute',
+          inset: 0,
+          background: `repeating-linear-gradient(115deg, transparent 0, transparent ${hairStep}px, rgba(255,255,255,0.05) ${hairStep}px, rgba(255,255,255,0.05) ${hairStep + 1}px)`,
         }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            right: -40 * zoom - 10,
-            top: -40 * zoom - 10,
-            width: 180 * zoom + 40,
-            height: 180 * zoom + 40,
-            borderRadius: '50%',
-            background: 'rgba(0,168,235,0.28)',
-          }}
-        />
-        {interactive && (
+      />
+      {interactive && (
+        <>
+          {[
+            { top: 10, left: 10, borderTop: '1.5px solid rgba(255,255,255,0.75)', borderLeft: '1.5px solid rgba(255,255,255,0.75)' },
+            { top: 10, right: 10, borderTop: '1.5px solid rgba(255,255,255,0.75)', borderRight: '1.5px solid rgba(255,255,255,0.75)' },
+            { bottom: 10, left: 10, borderBottom: '1.5px solid rgba(255,255,255,0.75)', borderLeft: '1.5px solid rgba(255,255,255,0.75)' },
+            { bottom: 10, right: 10, borderBottom: '1.5px solid rgba(255,255,255,0.75)', borderRight: '1.5px solid rgba(255,255,255,0.75)' },
+          ].map((s, i) => (
+            <div key={i} style={{ position: 'absolute', width: 16, height: 16, ...s }} />
+          ))}
           <div
             style={{
               position: 'absolute',
-              left: 10,
-              bottom: 10,
-              background: 'rgba(15,26,45,0.82)',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 5,
               color: '#fff',
               fontFamily: "'Montserrat', sans-serif",
-              fontSize: 10,
-              fontWeight: 600,
-              letterSpacing: 0.4,
-              padding: '4px 9px',
-              borderRadius: 999,
+              textAlign: 'center',
+              padding: 12,
             }}
           >
-            Replace picture — Inspector → Replace picture
+            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3.5 }}>ADD IMAGE</span>
+            <span style={{ fontSize: 10.5, fontStyle: 'italic', fontFamily: "'Gelasio', serif", opacity: 0.85 }}>
+              select the box → Replace picture
+            </span>
           </div>
-        )}
+        </>
+      )}
+    </div>
+  )
+
+  const captionBar =
+    caption && (frame === 'caption' || frame === 'overlay') ? (
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: frame === 'overlay' ? `${Math.max(6, 14 * zoom)}px ${Math.max(8, 14 * zoom)}px` : `${Math.max(4, 7 * zoom)}px ${Math.max(6, 10 * zoom)}px`,
+          paddingTop: frame === 'overlay' ? `${Math.max(16, 30 * zoom)}px` : undefined,
+          background:
+            frame === 'overlay'
+              ? 'linear-gradient(to top, rgba(15,26,45,0.92) 0%, rgba(15,26,45,0.55) 62%, transparent 100%)'
+              : 'rgba(255,255,255,0.94)',
+          color: frame === 'overlay' ? '#FFFFFF' : BP.navy,
+          fontFamily: "'Montserrat', sans-serif",
+          fontSize: Math.max(6, 8.5 * zoom),
+          fontWeight: 600,
+          letterSpacing: 0.2 * zoom,
+          lineHeight: 1.35,
+          borderTop: frame === 'caption' ? `${hairline}px solid #D8DEE4` : undefined,
+        }}
+      >
+        {caption}
       </div>
-    )
-  }
+    ) : null
+
   return (
     <div
       style={{
         width: '100%',
         height: '100%',
-        overflow: 'hidden',
-        borderRadius: el.radius * zoom,
-        border:
-          el.borderColor && el.borderWidth > 0
-            ? `${Math.max(0.6, el.borderWidth * zoom)}px solid ${el.borderColor}`
-            : undefined,
         boxSizing: 'border-box',
+        padding: cardPad,
+        background: frame === 'card' ? '#FFFFFF' : undefined,
+        border,
+        borderRadius: radiusPx,
+        boxShadow: shadow,
+        overflow: 'hidden',
       }}
     >
-      <img
-        src={el.src}
-        alt={el.alt}
-        draggable={false}
-        style={{ width: '100%', height: '100%', objectFit: el.fit === 'stretch' ? 'fill' : el.fit, objectPosition: 'center', display: 'block' }}
-      />
+      <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', borderRadius: Math.max(0, radiusPx - cardPad) }}>
+        {el.src ? (
+          <img
+            src={el.src}
+            alt={el.alt}
+            draggable={false}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: el.fit === 'stretch' ? 'fill' : el.fit,
+              objectPosition: `${el.focalX ?? 50}% ${el.focalY ?? 50}%`,
+              display: 'block',
+            }}
+          />
+        ) : (
+          placeholder
+        )}
+        {captionBar}
+      </div>
     </div>
   )
 }

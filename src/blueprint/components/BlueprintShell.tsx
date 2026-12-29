@@ -3,7 +3,18 @@ import { useBlueprintStore } from '../state/useBlueprintStore'
 import { BP_TEMPLATES } from '../templates'
 import { BP, PAGE_H, PAGE_W } from '../tokens'
 import { IMG, L, R, SVGEL, TABLE, T } from '../factories'
-import { makeCallout, makeChip, makeStageBar, makeStatBand } from '../components'
+import {
+  makeCallout,
+  makeChip,
+  makeComparison,
+  makeFeatureRow,
+  makePictureBox,
+  makePullQuote,
+  makeStageBar,
+  makeStatBand,
+  makeStepsRow,
+  makeTimeline,
+} from '../components'
 import { buildBlueprintPdf, printBlueprint } from '../export/exportBlueprintPdf'
 import { PagePanel } from './PagePanel'
 import { BlueprintCanvas } from './BlueprintCanvas'
@@ -233,11 +244,19 @@ function BlueprintToolbar() {
     const s = spot()
     addElements([IMG(s.x - 60, s.y - 40, 300, 200, '', { name: 'Picture' })])
   }
-  const insertComponent = (kind: 'callout' | 'stat' | 'stagebar' | 'chip') => {
+  const insertComponent = (
+    kind: 'callout' | 'stat' | 'stagebar' | 'chip' | 'picture' | 'quote' | 'steps' | 'timeline' | 'comparison' | 'feature',
+  ) => {
     const s = spot()
     if (kind === 'callout') addElements(makeCallout(60, s.y, 492, 92))
     else if (kind === 'stat') addElements(makeStatBand(60, s.y, 492))
     else if (kind === 'stagebar') addElements(makeStageBar(60, s.y, 492))
+    else if (kind === 'picture') addElements(makePictureBox(156, s.y - 20, 300, 190))
+    else if (kind === 'quote') addElements(makePullQuote(156, s.y - 20, 300))
+    else if (kind === 'steps') addElements(makeStepsRow(60, s.y, 492))
+    else if (kind === 'timeline') addElements(makeTimeline(60, s.y, 492))
+    else if (kind === 'comparison') addElements(makeComparison(60, s.y, 492))
+    else if (kind === 'feature') addElements(makeFeatureRow(156, s.y, 300))
     else addElements(makeChip(s.x, s.y))
   }
 
@@ -290,6 +309,24 @@ function BlueprintToolbar() {
       </button>
       <button className="btn tiny" onClick={() => insertComponent('chip')} title="Chip: small rounded label">
         Chip
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('picture')} title="Premium picture box: framed, captioned, shadowed — replace the picture in the Inspector">
+        Picture box
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('quote')} title="Pull quote card with Gelasio quote mark and attribution">
+        Pull quote
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('steps')} title="Three numbered steps on a connecting rail">
+        Steps
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('timeline')} title="Phase timeline with nodes and timings">
+        Timeline
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('comparison')} title="Before/after comparison panels">
+        Compare
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('feature')} title="Feature row: disc, title and supporting text">
+        Feature
       </button>
 
       <span className="divider" />

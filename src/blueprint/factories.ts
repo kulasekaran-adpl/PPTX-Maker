@@ -172,18 +172,37 @@ export function TABLE(
 }
 
 export const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 492 300" width="100%" height="100%">
-  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0081BC"/></marker></defs>
-  <rect x="6" y="110" width="108" height="64" rx="8" fill="#0F1A2D"/>
-  <rect x="192" y="110" width="108" height="64" rx="8" fill="#0081BC"/>
-  <rect x="378" y="110" width="108" height="64" rx="8" fill="#00A8EB"/>
-  <line x1="114" y1="142" x2="184" y2="142" stroke="#0081BC" stroke-width="3" marker-end="url(#arr)"/>
-  <line x1="300" y1="142" x2="370" y2="142" stroke="#0081BC" stroke-width="3" marker-end="url(#arr)"/>
-  <text x="60" y="148" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="15" font-weight="600">Step 1</text>
-  <text x="246" y="148" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="15" font-weight="600">Step 2</text>
-  <text x="432" y="148" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="15" font-weight="600">Step 3</text>
-  <text x="60" y="196" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="11">First outcome</text>
-  <text x="246" y="196" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="11">Second outcome</text>
-  <text x="432" y="196" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="11">Third outcome</text>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0081BC"/></marker>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#0F1A2D" flood-opacity="0.16"/></filter>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16263F"/><stop offset="1" stop-color="#0F1A2D"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0093D4"/><stop offset="1" stop-color="#00457B"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1DB6F5"/><stop offset="1" stop-color="#0081BC"/></linearGradient>
+  </defs>
+  <line x1="118" y1="141" x2="180" y2="141" stroke="#0081BC" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="304" y1="141" x2="366" y2="141" stroke="#0081BC" stroke-width="2.5" marker-end="url(#arr)"/>
+  <circle cx="149" cy="141" r="3.5" fill="#FFFFFF" stroke="#0081BC" stroke-width="2"/>
+  <circle cx="335" cy="141" r="3.5" fill="#FFFFFF" stroke="#0081BC" stroke-width="2"/>
+  <g filter="url(#soft)">
+    <rect x="8" y="102" width="114" height="78" rx="10" fill="url(#g1)"/>
+    <rect x="194" y="102" width="114" height="78" rx="10" fill="url(#g2)"/>
+    <rect x="380" y="102" width="114" height="78" rx="10" fill="url(#g3)"/>
+  </g>
+  <circle cx="32" cy="127" r="11" fill="#FEC247"/><text x="32" y="132" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="12" font-weight="800">1</text>
+  <circle cx="218" cy="127" r="11" fill="#FEC247"/><text x="218" y="132" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="12" font-weight="800">2</text>
+  <circle cx="404" cy="127" r="11" fill="#FEC247"/><text x="404" y="132" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="12" font-weight="800">3</text>
+  <text x="65" y="158" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="15" font-weight="700">Step 1</text>
+  <text x="251" y="158" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="15" font-weight="700">Step 2</text>
+  <text x="437" y="158" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="15" font-weight="700">Step 3</text>
+  <text x="65" y="174" text-anchor="middle" fill="#FFFFFF" opacity="0.72" font-family="Montserrat, sans-serif" font-size="9.5">First outcome</text>
+  <text x="251" y="174" text-anchor="middle" fill="#FFFFFF" opacity="0.78" font-family="Montserrat, sans-serif" font-size="9.5">Second outcome</text>
+  <text x="437" y="174" text-anchor="middle" fill="#FFFFFF" opacity="0.85" font-family="Montserrat, sans-serif" font-size="9.5">Third outcome</text>
+  <text x="65" y="206" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="11" font-weight="600">First outcome</text>
+  <text x="251" y="206" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="11" font-weight="600">Second outcome</text>
+  <text x="437" y="206" text-anchor="middle" fill="#0F1A2D" font-family="Montserrat, sans-serif" font-size="11" font-weight="600">Third outcome</text>
+  <text x="65" y="222" text-anchor="middle" fill="#969696" font-family="Montserrat, sans-serif" font-size="9">Owned · measured · reviewed</text>
+  <text x="251" y="222" text-anchor="middle" fill="#969696" font-family="Montserrat, sans-serif" font-size="9">Owned · measured · reviewed</text>
+  <text x="437" y="222" text-anchor="middle" fill="#969696" font-family="Montserrat, sans-serif" font-size="9">Owned · measured · reviewed</text>
 </svg>`
 
 export function SVGEL(x: number, y: number, w: number, h: number, markup = DEFAULT_SVG): BpSvgEl {

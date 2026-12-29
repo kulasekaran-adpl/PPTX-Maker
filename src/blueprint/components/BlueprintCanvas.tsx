@@ -343,7 +343,7 @@ export function BlueprintCanvas() {
       </div>
 
       <div
-        className={`canvas-scroll ${dragOver ? 'is-dropping' : ''}`}
+        className={`canvas-scroll bp-canvas-scroll ${dragOver ? 'is-dropping' : ''}`}
         onDragOver={(e) => {
           e.preventDefault()
           setDragOver(true)

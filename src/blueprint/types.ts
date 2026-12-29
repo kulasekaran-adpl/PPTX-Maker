@@ -49,6 +49,8 @@ export interface BpTextEl extends BpBase {
 
 export type BpImageFit = 'cover' | 'contain' | 'stretch'
 
+export type BpImageFrame = 'clean' | 'keyline' | 'card' | 'caption' | 'overlay'
+
 export interface BpImageEl extends BpBase {
   kind: 'image'
   src: string // data: URL or URL; '' renders an editable placeholder
@@ -57,6 +59,13 @@ export interface BpImageEl extends BpBase {
   borderColor: string | null
   borderWidth: number // pt
   alt: string
+  /** premium framing preset (undefined = clean) */
+  frame?: BpImageFrame
+  /** caption shown in caption/overlay frames */
+  caption?: string
+  focalX?: number // 0..100 (% object position)
+  focalY?: number // 0..100
+  shadow?: boolean
 }
 
 export interface BpRectEl extends BpBase {

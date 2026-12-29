@@ -389,6 +389,49 @@ function ElementInspector() {
               <TextInput value={image.alt} onChange={(v) => apply({ alt: v })} placeholder="Describes the image" />
             </Field>
           </Row>
+          <div className="field">
+            <span className="field-label">Frame style</span>
+            <Seg
+              value={image.frame ?? 'clean'}
+              onChange={(v) => apply({ frame: v } as Partial<BpEl>)}
+              options={[
+                { value: 'clean', label: 'Clean', title: 'Picture fills the box, nothing else' },
+                { value: 'keyline', label: 'Keyline', title: 'Fine border around the picture' },
+                { value: 'card', label: 'Card', title: 'White mount + soft shadow, like a printed card' },
+                { value: 'caption', label: 'Caption', title: 'Keyline with a caption strip along the bottom' },
+                { value: 'overlay', label: 'Overlay', title: 'Caption in white over a navy gradient at the bottom' },
+              ]}
+            />
+          </div>
+          <Row cols={1}>
+            <Field label="Caption (Caption / Overlay frames)">
+              <TextInput
+                value={image.caption ?? ''}
+                onChange={(v) => apply({ caption: v } as Partial<BpEl>)}
+                placeholder="e.g. Figure 1 · The operating model on one page"
+              />
+            </Field>
+          </Row>
+          <Row>
+            <Field label="Focal X">
+              <NumberInput value={image.focalX ?? 50} step={5} min={0} max={100} onChange={(v) => apply({ focalX: v } as Partial<BpEl>)} suffix="%" />
+            </Field>
+            <Field label="Focal Y">
+              <NumberInput value={image.focalY ?? 50} step={5} min={0} max={100} onChange={(v) => apply({ focalY: v } as Partial<BpEl>)} suffix="%" />
+            </Field>
+          </Row>
+          <Toggle label="Drop shadow" checked={!!image.shadow} onChange={(on) => apply({ shadow: on } as Partial<BpEl>)} />
+          <div className="quick-grid">
+            <button className="btn tiny" onClick={() => apply({ radius: 0 })}>Sharp</button>
+            <button className="btn tiny" onClick={() => apply({ radius: 6 })}>Soft · 6</button>
+            <button className="btn tiny" onClick={() => apply({ radius: 14 })}>Round · 14</button>
+            <button
+              className="btn tiny"
+              onClick={() => apply({ frame: 'card', shadow: true, radius: 10 } as Partial<BpEl>)}
+            >
+              Premium card
+            </button>
+          </div>
         </Section>
       )}
 
