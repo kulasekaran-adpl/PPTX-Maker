@@ -99,6 +99,7 @@ export function useHistory<T>(initial: T, limit = 90, enabled = true): HistoryAp
   }, [])
 
   useEffect(() => {
+    if (!enabled) return
     const onKey = (e: KeyboardEvent) => {
       const meta = e.metaKey || e.ctrlKey
       if (!meta) return
@@ -113,7 +114,7 @@ export function useHistory<T>(initial: T, limit = 90, enabled = true): HistoryAp
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [undo, redo])
+  }, [undo, redo, enabled])
 
   return {
     state: ref.current,

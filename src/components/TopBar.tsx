@@ -101,6 +101,8 @@ export function TopBar({
         </div>
       </div>
 
+      {mode && onModeChange && <ModeSwitch mode={mode} onChange={onModeChange} />}
+
       <input
         className="deck-title"
         value={deck.title}

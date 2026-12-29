@@ -174,7 +174,7 @@ export function ColorField({
       {open && (
         <div className="popover">
           <div className="swatch-grid">
-            {SWATCHES.map((s) => (
+            {swatches.map((s) => (
               <button
                 key={s.value}
                 type="button"

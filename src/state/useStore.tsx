@@ -705,7 +705,7 @@ export function StoreProvider({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [copySelection, paste, duplicateSelection, deleteSelection, nudge, selectAll, selection.length, patchDeck, toast])
+  }, [active, copySelection, paste, duplicateSelection, deleteSelection, nudge, selectAll, selection.length, patchDeck, toast])
 
   const value: Store = useMemo(
     () => ({

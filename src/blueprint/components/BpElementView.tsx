@@ -363,7 +363,7 @@ export function BpElementView({
     )
   } else if (el.kind === 'rect') inner = <RectBody el={el} zoom={zoom} />
   else if (el.kind === 'line') inner = <LineBody el={el} zoom={zoom} />
-  else if (el.kind === 'image') inner = <ImageBody el={el as never} zoom={zoom} interactive={interactive} />
+  else if (el.kind === 'image') inner = <ImageBody el={el} zoom={zoom} interactive={interactive} />
   else if (el.kind === 'table') inner = <TableBody el={el} zoom={zoom} />
   else inner = <SvgBody el={el} interactive={interactive} />
 
