@@ -581,6 +581,8 @@ export function PageView({
             pointerEvents: 'none',
             backgroundImage: `linear-gradient(to right, ${inkIsLightForBg(bg.gradientTo ?? bg.color) ? 'rgba(255,255,255,0.07)' : 'rgba(0,69,123,0.08)'} 1px, transparent 1px), linear-gradient(to bottom, ${inkIsLightForBg(bg.gradientTo ?? bg.color) ? 'rgba(255,255,255,0.07)' : 'rgba(0,69,123,0.08)'} 1px, transparent 1px)`,
             backgroundSize: `${24 * zoom}px ${24 * zoom}px`,
+            maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)',
           }}
         />
       ) : null}

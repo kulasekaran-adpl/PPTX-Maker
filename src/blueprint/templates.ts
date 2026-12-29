@@ -334,7 +334,7 @@ const faq: BpTemplate = {
       const y = 164 + row * 172
       els.push(
         R(x, y, 26, 26, BP.navy, { name: `FAQ ${i + 1} disc`, shape: 'ellipse' }),
-        T(x, y + 5, 26, 17, String(i + 1), 'chip', { name: `FAQ ${i + 1} number`, color: BP.yellow, align: 'center' }),
+        T(x, y, 26, 26, String(i + 1), 'chip', { name: `FAQ ${i + 1} number`, color: BP.yellow, align: 'center', valign: 'middle' }),
         T(x + 38, y + 3, w - 38, 20, q, 'subhead', { name: `FAQ ${i + 1} question` }),
         T(x + 38, y + 36, w - 38, 84, a, 'body', { name: `FAQ ${i + 1} answer` }),
       )

@@ -230,7 +230,8 @@ export function gridPatternMarkup(w: number, h: number, dark = false): string {
   let lines = ''
   for (let x = step; x < w; x += step) lines += `<line x1="${x}" y1="0" x2="${x}" y2="${h}"/>`
   for (let y = step; y < h; y += step) lines += `<line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%" height="100%"><g stroke="${stroke}" stroke-width="1">${lines}</g></svg>`
+  const fid = `gp${Math.round(w)}x${Math.round(h)}${dark ? 'd' : 'l'}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%" height="100%"><defs><linearGradient id="${fid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#000000"/></linearGradient><mask id="${fid}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="url(#${fid})"/></mask></defs><g stroke="${stroke}" stroke-width="1" mask="url(#${fid}m)">${lines}</g></svg>`
 }
 
 /** Relative luminance (0..1) of a hex colour — used to auto-pick ink. */

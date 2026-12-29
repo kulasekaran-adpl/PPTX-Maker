@@ -75,11 +75,6 @@ export function makeStatBand(
       gradientAngle: 135,
       shadow: true,
     }),
-    R(x + 16, y + 5, w - 32, 1.5, BP.blueBright, {
-      name: 'Stat band top rule',
-      gradientTo: BP.yellow,
-      gradientAngle: 90,
-    }),
   ]
   const colW = w / Math.max(1, stats.length)
   stats.forEach((s, i) => {
@@ -116,7 +111,7 @@ export function makeCapabilityTable(
   ]
 }
 
-/** Stage bar (premium): full-width gradient bar, top sheen, yellow marker,
+/** Stage bar (premium): full-width gradient bar, yellow marker,
  *  centred white 13 pt label, soft shadow. */
 export function makeStageBar(
   x: number,
@@ -128,7 +123,6 @@ export function makeStageBar(
 ): BpEl[] {
   return [
     R(x, y, w, h, fill, { name: 'Stage bar', gradientTo: BP.navy, gradientAngle: 90, shadow: true }),
-    R(x + 10, y + 3, w - 20, 1, 'rgba(255,255,255,0.35)', { name: 'Stage bar sheen' }),
     R(x + 14, y + h / 2 - 4, 8, 8, BP.yellow, {
       name: 'Stage bar marker',
       gradientTo: BP.orange,
@@ -160,7 +154,6 @@ export function makeChip(
       gradientAngle: 120,
       shadow: true,
     }),
-    R(x + 9, y + 3, w - 18, 1, 'rgba(255,255,255,0.4)', { name: 'Badge highlight' }),
     R(x + 10, y + 8, 6, 6, dot, { name: 'Badge dot', shape: 'ellipse' }),
     T(x + 21, y, w - 27, 22, label, 'chip', { name: 'Badge label', color: ink, valign: 'middle', align: 'left' }),
   ]
@@ -269,7 +262,7 @@ export function makeStepsRow(
         gradientAngle: 135,
         shadow: true,
       }),
-      T(cx - 21, y + 6, 42, 30, String(i + 1), 'stat-label', { name: `Step ${i + 1} number`, size: 17, color: BP.white, align: 'center' }),
+      T(cx - 21, y, 42, 42, String(i + 1), 'stat-label', { name: `Step ${i + 1} number`, size: 17, leading: 20, color: BP.white, align: 'center', valign: 'middle' }),
       T(x + i * colW + 10, y + 56, colW - 20, 18, s.title, 'subhead', { name: `Step ${i + 1} title`, align: 'center' }),
       T(x + i * colW + 10, y + 78, colW - 20, 40, s.text, 'body', { name: `Step ${i + 1} text`, align: 'center' }),
     )
@@ -391,7 +384,7 @@ export function makeFeatureRow(
       gradientAngle: 135,
       shadow: true,
     }),
-    T(x, y + 8, 30, 18, '✓', 'stat-label', { name: 'Feature tick', color: BP.yellow, align: 'center', size: 13 }),
+    T(x, y + 2, 30, 30, '✓', 'stat-label', { name: 'Feature tick', color: BP.yellow, align: 'center', size: 13, leading: 16, valign: 'middle' }),
     T(x + 44, y, w - 44, 16, title, 'subhead', { name: 'Feature title' }),
     T(x + 44, y + 19, w - 44, 36, text, 'body', { name: 'Feature text' }),
   ]
@@ -538,7 +531,6 @@ export function makeStageHeader(
       gradientAngle: 110,
       shadow: true,
     }),
-    R(x + w - 158, y + 24, 148, 1, 'rgba(255,255,255,0.4)', { name: 'Stage chip sheen' }),
     T(x + w - 168, y + 20, 160, 30, name.toUpperCase(), 'stage-tag', {
       name: 'Stage chip label',
       color: BP.white,
@@ -652,11 +644,6 @@ export function makePatternCards(
         strokeWidth: dark ? 0 : 1,
         shadow: true,
       }),
-      R(cx + 14, y, colW - 28, 3.5, BP.yellow, {
-        name: `Pattern card ${i + 1} accent`,
-        gradientTo: BP.orange,
-        gradientAngle: 90,
-      }),
       T(cx + 16, y + 16, colW - 32, 34, c.title, 'subhead', { name: 'Pattern title', color: dark ? BP.white : BP.navy, size: 12.5, leading: 16 }),
       ...(c.tag
         ? [T(cx + 16, y + 52, colW - 32, 12, c.tag, 'caption', { name: 'Pattern tag', color: BP.blueBright, bold: true, weight: 700, italic: false, uppercase: true, size: 8 })]
@@ -723,9 +710,6 @@ export function makeOutcomeBlock(
         gradientTo: BP.blueDark,
         gradientAngle: 120,
         shadow: true,
-      }),
-      R(chipX - cw - 6 + 7, y + (opts.card ? 14 : 2) + 3, cw - 14, 1, 'rgba(255,255,255,0.4)', {
-        name: 'Stage chip highlight',
       }),
       T(chipX - cw - 6, y + (opts.card ? 18 : 6), cw, 12, chip, 'chip', { name: 'Stage chip label', size: 7.5, valign: 'middle' }),
     )
