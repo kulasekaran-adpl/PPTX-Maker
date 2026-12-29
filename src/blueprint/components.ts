@@ -4,9 +4,23 @@
  * with the normal canvas / inspector tools.
  * ------------------------------------------------------------------ */
 
-import type { BpEl } from './types'
+import type { BpEl, BpRectEl } from './types'
 import { BP, CONTENT_W } from './tokens'
-import { IMG, L, R, T, TABLE } from './factories'
+import {
+  IMG,
+  L,
+  R,
+  SVGEL,
+  T,
+  TABLE,
+  blueprintArtMarkup,
+  chartSvgMarkup,
+  gridPatternMarkup,
+  hubSvgMarkup,
+  layersSvgMarkup,
+  mosaicSvgMarkup,
+  wheelSvgMarkup,
+} from './factories'
 
 /** Callout box: callout-tint fill + 3 pt bright-blue left rule + 9 pt text. */
 export function makeCallout(
@@ -266,4 +280,256 @@ export function makeSectionHeader(
     R(x, y + 54, 36, 3, BP.blueBright, { name: 'Section rule' }),
     R(x + 42, y + 55, w - 42, 1, '#D8DEE4', { name: 'Section hairline' }),
   ]
+}
+
+/* ------------------- premium vector components ------------------- */
+
+/** Graph-paper panel (light or dark blueprint grid) with optional border. */
+export function makeGraphPaper(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  dark = false,
+  border = true,
+): BpEl[] {
+  return [
+    R(x, y, w, h, dark ? BP.navy : BP.white, { name: dark ? 'Graph paper (dark)' : 'Graph paper' }),
+    SVGEL(x, y, w, h, gridPatternMarkup(Math.round(w), Math.round(h), dark)),
+    ...(border
+      ? [R(x, y, w, h, null, { name: 'Graph paper border', stroke: dark ? 'rgba(255,255,255,0.35)' : '#D8DEE4', strokeWidth: 1 })]
+      : []),
+  ]
+}
+
+/** Faint technical blueprint line-art watermark (SVG). */
+export function makeBlueprintArt(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  dark = true,
+  opts: { rotation?: number; opacity?: number; seed?: number } = {},
+): BpEl[] {
+  const el = SVGEL(x, y, w, h, blueprintArtMarkup(Math.round(w), Math.round(h), dark, opts.seed ?? 7))
+  return [{ ...el, name: 'Blueprint line art', rotation: opts.rotation ?? 0, opacity: opts.opacity ?? 1 }]
+}
+
+/** Editable multi-square mosaic built from rects + text tiles. */
+export function makeSquareMosaic(x: number, y: number, w: number, h: number): BpEl[] {
+  const gap = 6
+  const cw = w / 6
+  const ch = h / 3
+  const tile = (c: number, r: number, cs: number, rs: number, fill: string | null, o: Partial<BpRectEl> = {}) =>
+    R(x + c * cw + gap / 2, y + r * ch + gap / 2, cs * cw - gap, rs * ch - gap, fill, { radius: 4, shape: 'roundRect', ...o })
+  const label = (c: number, r: number, cs: number, text: string, color: string, sub?: string, align: 'left' | 'center' = 'left', rs = 1) => {
+    const tx = x + c * cw + (align === 'left' ? 14 : gap / 2)
+    const tw = cs * cw - (align === 'left' ? 24 : gap)
+    const ty = y + r * ch + (rs * ch) / 2 - (sub ? 16 : 8)
+    return [
+      T(tx, ty, tw, 16, text, 'subhead', { name: `Tile ${text}`, color, align, size: 11.5 }),
+      ...(sub ? [T(tx, ty + 18, tw, 12, sub, 'caption', { name: 'Tile sublabel', color, align, opacity: 0.75 })] : []),
+    ]
+  }
+  return [
+    tile(0, 0, 2, 2, BP.navy, { name: 'Mosaic navy tile' }),
+    ...label(0, 0, 2, 'Strategy', BP.white, 'Outcome · owner · measure', 'left', 2),
+    tile(2, 0, 1, 1, BP.blueBright, { name: 'Mosaic bright tile' }),
+    ...label(2, 0, 1, '02', BP.white, undefined, 'center'),
+    tile(3, 0, 1, 2, BP.blueMid, { name: 'Mosaic mid tile' }),
+    ...label(3, 0, 1, 'Data', BP.white, undefined, 'center', 2),
+    tile(4, 0, 2, 1, BP.yellow, { name: 'Mosaic yellow tile' }),
+    ...label(4, 0, 2, 'Talent', BP.navy),
+    tile(4, 1, 1, 1, BP.white, { name: 'Mosaic outline tile', stroke: BP.blueMid, strokeWidth: 1.5 }),
+    ...label(4, 1, 1, '04', BP.blueMid, undefined, 'center'),
+    tile(5, 1, 1, 1, BP.orange, { name: 'Mosaic orange tile' }),
+    ...label(5, 1, 1, '05', BP.white, undefined, 'center'),
+    tile(0, 2, 1, 1, BP.blueDark, { name: 'Mosaic dark tile' }),
+    ...label(0, 2, 1, '06', BP.white, undefined, 'center'),
+    tile(1, 2, 2, 1, BP.white, { name: 'Mosaic wide tile', stroke: '#D8DEE4', strokeWidth: 1 }),
+    ...label(1, 2, 2, 'Adoption', BP.navy),
+    tile(3, 2, 1, 1, BP.navy, { name: 'Mosaic navy tile 2' }),
+    ...label(3, 2, 1, '08', BP.yellow, undefined, 'center'),
+    tile(4, 2, 2, 1, BP.blueDark, { name: 'Mosaic wide dark tile' }),
+    ...label(4, 2, 2, 'Operating model', BP.white),
+  ]
+}
+
+/** SVG multi-square mosaic artwork (single editable-markup element). */
+export function makeMosaicArt(x: number, y: number, w: number, h: number): BpEl[] {
+  return [{ ...SVGEL(x, y, w, h, mosaicSvgMarkup()), name: 'Square mosaic artwork' }]
+}
+
+/** Reference-style stage opener header: bordered block, giant number,
+ *  stage name + Gelasio question, stage chip bleeding to the right edge. */
+export function makeStageHeader(
+  x: number,
+  y: number,
+  w: number,
+  stageNum: number,
+  name: string,
+  question: string,
+): BpEl[] {
+  const h = 148
+  const numW = 150
+  return [
+    R(x, y, w, h, null, { name: 'Stage header border', stroke: '#D8DEE4', strokeWidth: 1 }),
+    L(x + numW, y, 0, h, '#D8DEE4', { name: 'Stage divider' }),
+    T(x, y + 20, numW, 14, 'STAGE', 'eyebrow', { name: 'Stage eyebrow', color: BP.navy, align: 'center', size: 10, charSpacing: 3 }),
+    T(x, y + 40, numW, 92, String(stageNum).padStart(2, '0'), 'stage-number', {
+      name: 'Stage number',
+      color: BP.blueMid,
+      size: 68,
+      align: 'center',
+    }),
+    T(x + numW + 28, y + 30, w - numW - 60, 52, name, 'stage-name', { name: 'Stage name' }),
+    T(x + numW + 30, y + 94, w - numW - 60, 20, `“${question}”`, 'stage-question', { name: 'Stage question', color: BP.navy }),
+    R(x + w - 168, y + 20, 168, 30, BP.blueMid, { name: 'Stage chip bar' }),
+    T(x + w - 168, y + 20, 160, 30, name.toUpperCase(), 'stage-tag', {
+      name: 'Stage chip label',
+      color: BP.white,
+      align: 'center',
+      valign: 'middle',
+    }),
+  ]
+}
+
+/** Dark navy panel with faint blueprint grid (chart / quote panels). */
+export function makeDarkPanel(x: number, y: number, w: number, h: number, radius = 6): BpEl[] {
+  return [
+    R(x, y, w, h, BP.navy, { name: 'Dark panel', shape: 'roundRect', radius }),
+    { ...SVGEL(x, y, w, h, gridPatternMarkup(Math.round(w), Math.round(h), true)), name: 'Dark panel grid', opacity: 0.55 },
+  ]
+}
+
+/** Circular three/four-stage wheel diagram (SVG). */
+export function makeWheel(x: number, y: number, size: number): BpEl[] {
+  return [{ ...SVGEL(x, y, size, size, wheelSvgMarkup()), name: 'Stage wheel diagram' }]
+}
+
+/** Maturity-curve chart on a dark panel (SVG artwork). */
+export function makeChartPanel(x: number, y: number, w: number, h: number): BpEl[] {
+  return [
+    R(x, y, w, h, BP.navy, { name: 'Chart panel', shape: 'roundRect', radius: 6 }),
+    { ...SVGEL(x + 4, y + 4, w - 8, h - 8, chartSvgMarkup()), name: 'Maturity chart' },
+  ]
+}
+
+/** Stacked architecture layers (SVG). */
+export function makeLayers(x: number, y: number, w: number, h: number): BpEl[] {
+  return [{ ...SVGEL(x, y, w, h, layersSvgMarkup()), name: 'Layer stack diagram' }]
+}
+
+/** Hub-and-spoke diagram (SVG). */
+export function makeHub(x: number, y: number, w: number, h: number): BpEl[] {
+  return [{ ...SVGEL(x, y, w, h, hubSvgMarkup()), name: 'Hub diagram' }]
+}
+
+/** Dark-page stat row: Gelasio numerals, orange plus, hairline dividers. */
+export function makeStatRowDark(
+  x: number,
+  y: number,
+  w: number,
+  stats: { value: string; label: string }[] = [
+    { value: '2,250+', label: 'People enabled' },
+    { value: '340+', label: 'Workflows automated' },
+    { value: '210+', label: 'Connected systems' },
+    { value: '13,900+', label: 'Active users' },
+  ],
+): BpEl[] {
+  const els: BpEl[] = []
+  const colW = w / stats.length
+  stats.forEach((s, i) => {
+    const cx = x + i * colW
+    els.push(
+      T(cx + 6, y, colW - 12, 40, s.value, 'stat-numeral', { name: `Stat ${i + 1}`, color: BP.white, size: 28, align: 'left' }),
+      T(cx + 6, y + 46, colW - 16, 28, s.label, 'body', { name: `Stat ${i + 1} label`, color: '#C9D6E4', size: 9, leading: 12 }),
+    )
+    if (i > 0) els.push(L(cx, y + 6, 0, 64, 'rgba(255,255,255,0.25)', { name: 'Stat divider' }))
+  })
+  return els
+}
+
+/** Three pattern cards: first navy (recommended), others bordered. */
+export function makePatternCards(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  cards: { title: string; tag?: string; delivers: string; risk: string; note: string }[] = [
+    { title: 'Platform + domain teams', tag: 'Recommended', delivers: 'Central platform provides models, tooling and guardrails. Domain teams own workflow outcomes.', risk: 'Needs platform discipline.', note: 'Scales to many use cases.' },
+    { title: 'Hub-and-spoke', delivers: 'A centre builds standards; spokes execute in each function.', risk: 'Risk: bottleneck at the centre.', note: 'Good for early-stage organisations.' },
+    { title: 'Federated + shared governance', delivers: 'Capability embedded in business units; shared governance enforces standards.', risk: 'Risk: fragmented tools.', note: 'Suits autonomous divisions.' },
+  ],
+): BpEl[] {
+  const gap = 16
+  const colW = (w - gap * (cards.length - 1)) / cards.length
+  const els: BpEl[] = []
+  cards.forEach((c, i) => {
+    const cx = x + i * colW
+    const dark = i === 0
+    els.push(
+      R(cx, y, colW, h, dark ? BP.navy : BP.white, { name: `Pattern card ${i + 1}`, stroke: dark ? null : '#D8DEE4', strokeWidth: dark ? 0 : 1 }),
+      T(cx + 16, y + 16, colW - 32, 34, c.title, 'subhead', { name: 'Pattern title', color: dark ? BP.white : BP.navy, size: 12.5, leading: 16 }),
+      ...(c.tag
+        ? [T(cx + 16, y + 52, colW - 32, 12, c.tag, 'caption', { name: 'Pattern tag', color: BP.blueBright, bold: true, weight: 700, italic: false, uppercase: true, size: 8 })]
+        : []),
+      T(cx + 16, y + (c.tag ? 70 : 56), colW - 32, h - 104, `**What it delivers:** ${c.delivers}\n\n**Risk:** ${c.risk}`, 'body', {
+        name: 'Pattern body',
+        color: dark ? BP.white : BP.navy,
+        size: 8.5,
+      }),
+      L(cx + 16, y + h - 34, colW - 32, 0, dark ? 'rgba(255,255,255,0.3)' : '#D8DEE4', { name: 'Pattern rule' }),
+      T(cx + 16, y + h - 26, colW - 32, 20, c.note, 'caption', {
+        name: 'Pattern note',
+        color: BP.orange,
+        italic: true,
+      }),
+    )
+  })
+  return els
+}
+
+/** Outcome story block: eyebrow + stage chips, headline, yellow-rule
+ *  outcome paragraph, then How / Why columns. */
+export function makeOutcomeBlock(
+  x: number,
+  y: number,
+  w: number,
+  opts: {
+    eyebrow: string
+    title: string
+    chips?: string[]
+    outcome: string
+    how: string
+    why: string
+    card?: boolean
+  },
+): BpEl[] {
+  const els: BpEl[] = []
+  const pad = opts.card ? 20 : 0
+  const bx = x + pad
+  const bw = w - pad * 2
+  if (opts.card) {
+    els.push(R(x, y, w, 184, BP.white, { name: 'Outcome card', stroke: '#D8DEE4', strokeWidth: 1 }))
+  }
+  els.push(T(bx, y + (opts.card ? 16 : 4), bw * 0.62, 14, opts.eyebrow.toUpperCase(), 'eyebrow', { name: 'Outcome eyebrow', size: 9 }))
+  let chipX = bx + bw
+  for (const chip of [...(opts.chips ?? [])].reverse()) {
+    const cw = chip.length * 7.4 + 18
+    els.push(
+      R(chipX - cw - 6, y + (opts.card ? 14 : 2), cw, 18, BP.blueMid, { name: `Stage chip ${chip}` }),
+      T(chipX - cw - 6, y + (opts.card ? 14 : 2), cw, 18, chip, 'chip', { name: 'Stage chip label', size: 7.5, valign: 'middle' }),
+    )
+    chipX -= cw + 6
+  }
+  els.push(T(bx, y + (opts.card ? 38 : 26), bw, 24, opts.title, 'subhead', { name: 'Outcome headline', size: 16, color: BP.navy }))
+  const oy = y + (opts.card ? 68 : 58)
+  els.push(
+    R(bx, oy, 3, 44, BP.yellow, { name: 'Outcome rule' }),
+    T(bx + 16, oy, bw - 16, 48, `**The outcome:** ${opts.outcome}`, 'body', { name: 'Outcome text', size: 9.5, leading: 14 }),
+    T(bx, oy + 56, bw / 2 - 12, 52, `**How it happened:** ${opts.how}`, 'small', { name: 'How it happened', size: 8.5, leading: 12 }),
+    T(bx + bw / 2 + 12, oy + 56, bw / 2 - 12, 52, `**Why it worked:** ${opts.why}`, 'small', { name: 'Why it worked', size: 8.5, leading: 12 }),
+  )
+  return els
 }

@@ -4,16 +4,28 @@ import { BP_TEMPLATES } from '../templates'
 import { BP, PAGE_H, PAGE_W } from '../tokens'
 import { IMG, L, R, SVGEL, TABLE, T } from '../factories'
 import {
+  makeBlueprintArt,
   makeCallout,
+  makeChartPanel,
   makeChip,
   makeComparison,
   makeFeatureRow,
+  makeGraphPaper,
+  makeHub,
+  makeLayers,
+  makeMosaicArt,
+  makeOutcomeBlock,
+  makePatternCards,
   makePictureBox,
   makePullQuote,
+  makeSquareMosaic,
   makeStageBar,
+  makeStageHeader,
   makeStatBand,
+  makeStatRowDark,
   makeStepsRow,
   makeTimeline,
+  makeWheel,
 } from '../components'
 import { buildBlueprintPdf, printBlueprint } from '../export/exportBlueprintPdf'
 import { PagePanel } from './PagePanel'
@@ -245,7 +257,29 @@ function BlueprintToolbar() {
     addElements([IMG(s.x - 60, s.y - 40, 300, 200, '', { name: 'Picture' })])
   }
   const insertComponent = (
-    kind: 'callout' | 'stat' | 'stagebar' | 'chip' | 'picture' | 'quote' | 'steps' | 'timeline' | 'comparison' | 'feature',
+    kind:
+      | 'callout'
+      | 'stat'
+      | 'stagebar'
+      | 'chip'
+      | 'picture'
+      | 'quote'
+      | 'steps'
+      | 'timeline'
+      | 'comparison'
+      | 'feature'
+      | 'mosaic'
+      | 'mosaicArt'
+      | 'stageHeader'
+      | 'graphPaper'
+      | 'blueprintArt'
+      | 'wheel'
+      | 'chartPanel'
+      | 'layers'
+      | 'hub'
+      | 'patternCards'
+      | 'outcome'
+      | 'statDark',
   ) => {
     const s = spot()
     if (kind === 'callout') addElements(makeCallout(60, s.y, 492, 92))
@@ -257,6 +291,28 @@ function BlueprintToolbar() {
     else if (kind === 'timeline') addElements(makeTimeline(60, s.y, 492))
     else if (kind === 'comparison') addElements(makeComparison(60, s.y, 492))
     else if (kind === 'feature') addElements(makeFeatureRow(156, s.y, 300))
+    else if (kind === 'mosaic') addElements(makeSquareMosaic(60, s.y, 492, 288))
+    else if (kind === 'mosaicArt') addElements(makeMosaicArt(60, s.y, 492, 224))
+    else if (kind === 'stageHeader') addElements(makeStageHeader(60, s.y, 492, 1, 'Discover', 'What is really going wrong — and for whom?'))
+    else if (kind === 'graphPaper') addElements(makeGraphPaper(60, s.y, 492, 160))
+    else if (kind === 'blueprintArt') addElements(makeBlueprintArt(60, s.y, 492, 320, false))
+    else if (kind === 'wheel') addElements(makeWheel(s.x - 170, s.y - 170, 340))
+    else if (kind === 'chartPanel') addElements(makeChartPanel(60, s.y, 492, 268))
+    else if (kind === 'layers') addElements(makeLayers(60, s.y, 492, 264))
+    else if (kind === 'hub') addElements(makeHub(60, s.y, 492, 292))
+    else if (kind === 'patternCards') addElements(makePatternCards(60, s.y, 492, 186))
+    else if (kind === 'outcome')
+      addElements(
+        makeOutcomeBlock(60, s.y, 492, {
+          eyebrow: 'Industry · Function',
+          title: 'Outcome headline goes here',
+          chips: ['Discover', 'Design'],
+          outcome: 'State the measured result in one or two sentences.',
+          how: 'The steps that produced it, briefly.',
+          why: 'The principle that made it work.',
+        }),
+      )
+    else if (kind === 'statDark') addElements(makeStatRowDark(60, s.y, 492))
     else addElements(makeChip(s.x, s.y))
   }
 
@@ -327,6 +383,45 @@ function BlueprintToolbar() {
       </button>
       <button className="btn tiny" onClick={() => insertComponent('feature')} title="Feature row: disc, title and supporting text">
         Feature
+      </button>
+
+      <span className="divider" />
+      <span className="bp-tool-label">Vectors</span>
+      <button className="btn tiny" onClick={() => insertComponent('mosaic')} title="Editable multi-square mosaic built from tiles (navy, blue, yellow, orange, outline styles)">
+        ▦ Mosaic
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('mosaicArt')} title="Multi-square mosaic artwork as a single SVG (gradient tiles, dot cluster)">
+        ▩ Square art
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('stageHeader')} title="Stage opener header: ruled box, giant number, stage name, Gelasio question, stage chip bar">
+        Stage header
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('wheel')} title="Circular stage wheel diagram with foundation pill">
+        ◉ Wheel
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('chartPanel')} title="Dark maturity-curve chart panel">
+        Chart
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('layers')} title="Stacked architecture layers (experience → foundation)">
+        Layers
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('hub')} title="Hub-and-spoke diagram with orbiting capabilities">
+        Hub
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('graphPaper')} title="Graph-paper panel with border — the reference header treatment">
+        Graph paper
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('blueprintArt')} title="Faint technical blueprint line art (circles, traces, callouts) — edit markup in the Inspector">
+        Blueprint art
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('patternCards')} title="Three operating-pattern cards (first navy = recommended)">
+        Patterns
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('outcome')} title="Outcome story: eyebrow, stage chips, yellow-rule outcome, How / Why columns">
+        Outcome
+      </button>
+      <button className="btn tiny" onClick={() => insertComponent('statDark')} title="Dark-page stat row: Gelasio numerals with hairline dividers">
+        Dark stats
       </button>
 
       <span className="divider" />

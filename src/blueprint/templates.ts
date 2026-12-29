@@ -8,7 +8,24 @@ import type { BpEl, BpPage, BpPageBackground } from './types'
 import { uid } from '../lib/util'
 import { BP, COL_L, COL_R, CONTENT_W, CONTENT_X, FOOTER_Y } from './tokens'
 import { IMG, L, R, SVGEL, TABLE, T } from './factories'
-import { makeCallout, makeCapabilityTable, makeChip, makePictureBox, makePullQuote, makeStageBar } from './components'
+import {
+  makeBlueprintArt,
+  makeCallout,
+  makeCapabilityTable,
+  makeChartPanel,
+  makeChip,
+  makeFeatureRow,
+  makeGraphPaper,
+  makeOutcomeBlock,
+  makePatternCards,
+  makePictureBox,
+  makePullQuote,
+  makeSquareMosaic,
+  makeStageBar,
+  makeStageHeader,
+  makeStatRowDark,
+  makeWheel,
+} from './components'
 
 export interface TemplateOpts {
   heading?: string
@@ -76,6 +93,8 @@ const cover: BpTemplate = {
       R(0, 0, 612, 792, BP.navy, { name: 'Cover field' }),
       IMG(0, 0, 612, 792, '', { name: 'Cover background image', alt: 'Cover background' }),
       R(0, 0, 612, 792, BP.navy, { name: 'Cover overlay', fillOpacity: 0.38 }),
+      ...makeBlueprintArt(0, 0, 612, 792, true, { seed: 11 }),
+      ...makeBlueprintArt(310, -140, 440, 440, true, { seed: 4, rotation: 8, opacity: 0.65 }),
       R(438, -84, 272, 272, null, { name: 'Cover ring large', shape: 'ellipse', stroke: BP.blueBright, strokeWidth: 1.2, fillOpacity: 0, opacity: 0.55 }),
       R(486, -36, 176, 176, null, { name: 'Cover ring small', shape: 'ellipse', stroke: BP.yellow, strokeWidth: 1, fillOpacity: 0, opacity: 0.5 }),
       ...logoPlaceholder(60, 54, BP.white),
@@ -331,6 +350,8 @@ const backCover: BpTemplate = {
       R(0, 0, 612, 792, BP.navy, { name: 'Back cover field' }),
       IMG(0, 0, 612, 792, '', { name: 'Back cover image', alt: 'Back cover background' }),
       R(0, 0, 612, 792, BP.navy, { name: 'Back cover overlay', fillOpacity: 0.42 }),
+      ...makeBlueprintArt(0, 0, 612, 792, true, { seed: 5 }),
+      ...makeWheel(-170, 430, 410).map((e) => ({ ...e, opacity: 0.3 })),
       R(438, -84, 272, 272, null, { name: 'Back cover ring large', shape: 'ellipse', stroke: BP.blueBright, strokeWidth: 1.2, fillOpacity: 0, opacity: 0.55 }),
       R(486, -36, 176, 176, null, { name: 'Back cover ring small', shape: 'ellipse', stroke: BP.yellow, strokeWidth: 1, fillOpacity: 0, opacity: 0.5 }),
       ...logoPlaceholder(60, 54, BP.white),
@@ -351,6 +372,333 @@ const backCover: BpTemplate = {
   }),
 }
 
+/* ----------------------- premium vector templates ----------------------- */
+
+/** Graph-paper header band with bordered heading (reference style). */
+function graphHeader(title: string): BpEl[] {
+  return [
+    ...makeGraphPaper(CONTENT_X, 56, CONTENT_W, 78),
+    T(CONTENT_X + 24, 82, CONTENT_W - 48, 28, title, 'heading', { name: 'Header title', size: 20 }),
+  ]
+}
+
+/** Bordered intro strip used above tables and card groups. */
+function introStrip(y: number, text: string, h = 38): BpEl[] {
+  return [
+    R(CONTENT_X, y, CONTENT_W, h, null, { name: 'Intro border', stroke: '#D8DEE4', strokeWidth: 1 }),
+    T(CONTENT_X + 16, y + 7, CONTENT_W - 32, h - 10, text, 'body', { name: 'Intro text', size: 9.5, leading: 13 }),
+  ]
+}
+
+/* ---------------------------- square mosaic ---------------------------- */
+
+const mosaic: BpTemplate = {
+  id: 'mosaic',
+  name: 'Square mosaic',
+  hint: 'Multi-square tile grid with two-column text',
+  build: (opts) => ({
+    templateId: 'mosaic',
+    name: 'Square mosaic',
+    bg: whiteBg(),
+    elements: [
+      ...graphHeader(opts?.heading ?? 'Everything, *connected*'),
+      ...makeSquareMosaic(CONTENT_X, 154, CONTENT_W, 288),
+      T(CONTENT_X, 450, CONTENT_W, 14, 'Figure 1 · Eight levers, one operating model — every square is a decision, not a department.', 'caption', { name: 'Figure caption' }),
+      T(COL_L.x, 486, COL_L.w, 16, 'How to read it', 'subhead', { name: 'How to read heading' }),
+      T(COL_L.x, 510, COL_L.w, 150, 'Start with the navy tile: the outcome everything else serves. Around it, the supporting levers — people, data, platform, security — each owned, each measured.\n\nThe squares are deliberately unequal. Bigger means more leverage, not more effort.', 'body', { name: 'How to read text' }),
+      T(COL_R.x, 486, COL_R.w, 16, 'Start where it hurts', 'subhead', { name: 'Start heading' }),
+      T(COL_R.x, 510, COL_R.w, 150, 'You do not adopt all eight at once. Pick the lever that is currently blocking the outcome, fix it, then move clockwise.\n\n- Name the owner\n- Agree the measure\n- Review monthly', 'body', { name: 'Start text' }),
+      ...footerEls(),
+    ],
+  }),
+}
+
+/* ---------------------------- maturity chart ---------------------------- */
+
+const chart: BpTemplate = {
+  id: 'chart',
+  name: 'Maturity chart',
+  hint: 'Dark chart panel with root-cause columns',
+  build: (opts) => ({
+    templateId: 'chart',
+    name: 'Maturity chart',
+    bg: whiteBg(),
+    elements: [
+      ...headingBlock('Diagnosis', opts?.heading ?? 'The *value paradox*'),
+      T(CONTENT_X, 136, CONTENT_W, 48, 'Tools are not the constraint. Organisations that buy capability without changing how work flows get a brief spike — then a plateau. The chart below shows the two paths we see in every programme.', 'body', { name: 'Intro text', size: 9.5, leading: 13.5 }),
+      ...makeChartPanel(CONTENT_X, 196, CONTENT_W, 268),
+      T(CONTENT_X, 472, CONTENT_W, 14, 'Figure 2 · Orchestration maturity, not tool count, decides whether value compounds.', 'caption', { name: 'Figure caption' }),
+      R(COL_L.x, 508, COL_L.w, 5, BP.blueDark, { name: 'Root cause one rule' }),
+      T(COL_L.x, 522, COL_L.w, 16, 'Root cause one — No shared context', 'subhead', { name: 'Root cause one heading', size: 10.5 }),
+      T(COL_L.x, 542, COL_L.w, 110, 'Teams build on different facts. Without a trusted, shared view of the work, every new tool adds its own version of the truth — and meetings multiply to reconcile them.', 'body', { name: 'Root cause one text' }),
+      R(COL_R.x, 508, COL_R.w, 5, BP.orange, { name: 'Root cause two rule' }),
+      T(COL_R.x, 522, COL_R.w, 16, 'Root cause two — No operating rhythm', 'subhead', { name: 'Root cause two heading', size: 10.5 }),
+      T(COL_R.x, 542, COL_R.w, 110, 'Decisions drift because nothing forces them. There is no weekly heartbeat that asks: what changed, what is blocked, what do we stop? See the stage pages that follow.', 'body', { name: 'Root cause two text' }),
+      ...footerEls(),
+    ],
+  }),
+}
+
+/* ------------------------------ stage wheel ------------------------------ */
+
+const wheel: BpTemplate = {
+  id: 'wheel',
+  name: 'Stage wheel',
+  hint: 'Dark blueprint page with circular stage wheel',
+  build: (opts) => ({
+    templateId: 'wheel',
+    name: 'Stage wheel',
+    bg: navyBg(),
+    elements: [
+      ...makeBlueprintArt(0, 0, 612, 792, true, { seed: 23 }),
+      R(CONTENT_X, 56, CONTENT_W, 78, null, { name: 'Wheel header border', stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }),
+      T(CONTENT_X + 24, 82, CONTENT_W - 48, 28, opts?.heading ?? 'One journey, *four stages*', 'heading', { name: 'Wheel heading', color: BP.white, size: 20 }),
+      ...['Discover', 'Design', 'Deliver', 'Adopt'].flatMap((s, i) => {
+        const fills = [BP.blueMid, BP.blueBright, BP.orange, BP.blueDark]
+        const cx = CONTENT_X + i * (117 + 8)
+        return [
+          R(cx, 150, 117, 26, fills[i], { name: `Stage chip ${s}` }),
+          T(cx, 150, 117, 26, s, 'chip', { name: 'Stage chip label', size: 9, valign: 'middle' }),
+        ]
+      }),
+      ...makeWheel(116, 192, 380),
+      R(CONTENT_X, 592, 296, 76, BP.blueDark, { name: 'Foundation note card' }),
+      T(CONTENT_X + 16, 604, 264, 14, 'Built on foundation', 'subhead', { name: 'Foundation note title', color: BP.yellow, size: 10 }),
+      T(CONTENT_X + 16, 622, 264, 40, 'Governance, architecture, security and data readiness run underneath every stage — invisible when they work.', 'small', { name: 'Foundation note text', color: BP.white, size: 8.5, leading: 12 }),
+      T(372, 600, 180, 60, 'The wheel turns until the new way is simply the way work gets done.', 'pull-quote', { name: 'Wheel quote', color: BP.white, size: 13, leading: 17 }),
+    ],
+  }),
+}
+
+/* ----------------------------- stage opener ----------------------------- */
+
+const stageOpener: BpTemplate = {
+  id: 'stage-opener',
+  name: 'Stage opener',
+  hint: 'Ruled stage header, narrative + capability table',
+  build: (opts) => {
+    const n = opts?.stageNumber ?? 1
+    const name = opts?.stageName ?? 'Discover'
+    const question = opts?.stageQuestion ?? 'What is really going wrong — and for whom?'
+    return {
+      templateId: 'stage-opener',
+      name: `Stage ${n} · ${name}`,
+      bg: whiteBg(),
+      elements: [
+        ...makeStageHeader(CONTENT_X, 56, CONTENT_W, n, name, question),
+        T(COL_L.x, 228, COL_L.w, 16, 'The narrative', 'subhead', { name: 'Narrative heading' }),
+        T(COL_L.x, 252, COL_L.w, 280, 'Describe what this stage surfaces and why it matters now. Keep the story concrete: who feels the problem, where it shows up, and what it costs when it is ignored.\n\n- What we will look at\n- Who we will involve\n- What “done” looks like', 'body', { name: 'Narrative text' }),
+        T(COL_R.x, 228, COL_R.w, 16, 'Capabilities built', 'subhead', { name: 'Table heading' }),
+        ...makeCapabilityTable(COL_R.x, 252, COL_R.w, 280, [
+          ['Capability', 'What it delivers'],
+          [`${String(n).padStart(2, '0')}.1 · Baseline`, 'Current-state map and pain points'],
+          [`${String(n).padStart(2, '0')}.2 · Stakeholders`, 'Owners named for every decision'],
+          [`${String(n).padStart(2, '0')}.3 · Evidence`, 'Data behind the problem statement'],
+          [`${String(n).padStart(2, '0')}.4 · Priorities`, 'Ranked list, funded top three'],
+          [`${String(n).padStart(2, '0')}.5 · Success view`, 'Measures agreed before building'],
+        ]),
+        ...makePullQuote(CONTENT_X, 552, CONTENT_W, '“A stage is finished when the next stage can start without reconvening the room.”', '— Programme lead', 88),
+        ...footerEls(),
+      ],
+    }
+  },
+}
+
+/* --------------------------- across every stage --------------------------- */
+
+const acrossStages: BpTemplate = {
+  id: 'across-stages',
+  name: 'Across every stage',
+  hint: 'Two top cards, body columns and a CTA block',
+  build: (opts) => ({
+    templateId: 'across-stages',
+    name: 'Across every stage',
+    bg: whiteBg(),
+    elements: [
+      ...graphHeader(opts?.heading ?? 'What runs across *every stage*'),
+      R(CONTENT_X, 150, COL_L.w, 132, BP.white, { name: 'Fluency card', stroke: '#D8DEE4', strokeWidth: 1 }),
+      T(CONTENT_X + 18, 166, COL_L.w - 36, 16, 'AI fluency', 'subhead', { name: 'Fluency card title' }),
+      T(CONTENT_X + 18, 188, COL_L.w - 36, 80, 'Everyone who touches the work can explain what the system does, what it must not do, and how to check its output.', 'body', { name: 'Fluency card text' }),
+      R(COL_R.x, 150, COL_R.w, 132, BP.navy, { name: 'Foundation card' }),
+      T(COL_R.x + 18, 166, COL_R.w - 36, 16, 'Foundation', 'subhead', { name: 'Foundation card title', color: BP.white }),
+      T(COL_R.x + 18, 188, COL_R.w - 36, 80, 'Governance, architecture, security and data readiness — the quiet layer that makes the visible work safe to scale.', 'body', { name: 'Foundation card text', color: BP.white }),
+      T(COL_L.x, 304, COL_L.w, 16, 'People first', 'subhead', { name: 'People heading' }),
+      T(COL_L.x, 328, COL_L.w, 170, '**Skills before tools.** Short, practical sessions tied to real tasks — not awareness theatre.\n\n**Confidence to challenge.** People who can spot a wrong answer are worth more than people who merely receive one.', 'body', { name: 'People text' }),
+      T(COL_R.x, 304, COL_R.w, 16, 'Guardrails that enable', 'subhead', { name: 'Guardrails heading' }),
+      T(COL_R.x, 328, COL_R.w, 170, '**Clear ownership.** Every capability has a named owner and a measure.\n\n**Standards, lightly applied.** Enough governance to be safe; never so much that nothing ships.', 'body', { name: 'Guardrails text' }),
+      ...makePullQuote(COL_L.x, 516, COL_L.w, '“Fluency is not a training day. It is a hundred small correct decisions.”', '— Programme lead', 82),
+      R(COL_R.x, 516, COL_R.w, 82, BP.navy, { name: 'CTA block' }),
+      T(COL_R.x + 18, 530, COL_R.w - 36, 14, 'Ready when the basics are', 'subhead', { name: 'CTA block title', color: BP.white, size: 11 }),
+      R(COL_R.x + 18, 552, 132, 30, BP.yellow, { name: 'CTA button' }),
+      T(COL_R.x + 18, 552, 132, 30, 'Start the conversation', 'chip', { name: 'CTA button label', color: BP.navy, size: 8.5, valign: 'middle' }),
+      ...footerEls(),
+    ],
+  }),
+}
+
+/* -------------------------------- outcomes -------------------------------- */
+
+const outcomes: BpTemplate = {
+  id: 'outcomes',
+  name: 'Outcomes',
+  hint: 'Three outcome stories with stage chips',
+  build: (opts) => ({
+    templateId: 'outcomes',
+    name: 'Outcomes',
+    bg: whiteBg(),
+    elements: [
+      ...graphHeader(opts?.heading ?? 'Outcomes that *compound*'),
+      ...makeOutcomeBlock(CONTENT_X, 152, CONTENT_W, {
+        eyebrow: 'Retail · Order operations',
+        title: 'From weekly chaos to a *daily* rhythm',
+        chips: ['Discover', 'Design'],
+        outcome: 'Order exceptions fell by two-thirds in one quarter, and the Monday meeting became a 20-minute confirmation instead of a reconstruction.',
+        how: 'One owner per order flow, one shared board, one daily check-in at the same time.',
+        why: 'The problem was never effort — it was visibility. Once the work was visible, the fixes were obvious.',
+      }),
+      ...makeOutcomeBlock(CONTENT_X, 330, CONTENT_W, {
+        eyebrow: 'Healthcare · Claims processing',
+        title: 'Claims cleared at *twice* the pace',
+        chips: ['Design', 'Deliver'],
+        card: true,
+        outcome: 'Average claim cycle time halved, backlog cleared, and audit findings dropped to zero — with the same team.',
+        how: 'A single intake, standard evidence packs, and automated checks before human review.',
+        why: 'Removing handoffs beat adding headcount. The work stopped waiting in queues.',
+      }),
+      ...makeOutcomeBlock(CONTENT_X, 534, CONTENT_W, {
+        eyebrow: 'Financial services · Compliance',
+        title: 'Governance that *speeds up* delivery',
+        chips: ['Deliver', 'Adopt'],
+        outcome: 'Reviews that took three weeks now take three days, because the evidence is assembled as the work happens.',
+        how: 'Guardrails embedded in the workflow, not bolted on after.',
+        why: 'Compliance stopped being a gate at the end and became a property of every step.',
+      }),
+      ...footerEls(),
+    ],
+  }),
+}
+
+/* -------------------------- dark stats & lessons -------------------------- */
+
+const darkStats: BpTemplate = {
+  id: 'dark-stats',
+  name: 'Dark stats & lessons',
+  hint: 'Navy page — stat numerals, lesson cells, CTA',
+  build: (opts) => {
+    const lessons: [string, string][] = [
+      ['Start with the decision', 'Name the outcome and its owner before touching any tool. Vague goals produce vague rollouts.'],
+      ['Keep one source of truth', 'Shared context beats more dashboards. If facts disagree, work stops.'],
+      ['Small batches, visible', 'Short cycles with a demo beat long plans with milestones nobody can see.'],
+      ['Guardrails early', 'Design controls into the flow; retrofitting safety is slower and weaker.'],
+      ['Measure what changed', 'Baseline first, then track the same numbers monthly. No baseline, no claim.'],
+      ['Adoption is the product', 'Training tied to real tasks, in the flow of work, repeated until it sticks.'],
+    ]
+    const cells: BpEl[] = []
+    lessons.forEach(([title, body], i) => {
+      const cx = i % 2 === 0 ? COL_L.x : COL_R.x
+      const cw = i % 2 === 0 ? COL_L.w : COL_R.w
+      const cy = 300 + Math.floor(i / 2) * 96
+      cells.push(
+        L(cx, cy, cw, 0, 'rgba(255,255,255,0.3)', { name: `Lesson ${i + 1} rule` }),
+        T(cx, cy + 10, cw, 12, `LESSON ${String(i + 1).padStart(2, '0')}`, 'caption', { name: `Lesson ${i + 1} label`, color: BP.yellow, bold: true, italic: false, weight: 700, size: 8, uppercase: true }),
+        T(cx, cy + 26, cw, 16, title, 'subhead', { name: `Lesson ${i + 1} title`, color: BP.white, size: 11 }),
+        T(cx, cy + 46, cw, 44, body, 'small', { name: `Lesson ${i + 1} text`, color: '#C9D6E4', size: 8.5, leading: 12 }),
+      )
+    })
+    return {
+      templateId: 'dark-stats',
+      name: 'Dark stats & lessons',
+      bg: navyBg(),
+      elements: [
+        ...makeBlueprintArt(0, 0, 612, 792, true, { seed: 31 }),
+        ...makeGraphPaper(CONTENT_X, 56, CONTENT_W, 70, true),
+        T(CONTENT_X + 24, 78, CONTENT_W - 48, 26, opts?.heading ?? 'Lessons from the *field*', 'heading', { name: 'Header title', color: BP.white, size: 20 }),
+        T(CONTENT_X, 142, CONTENT_W, 40, 'Patterns that repeat in every engagement — the short version, written for teams about to start.', 'body', { name: 'Intro text', color: BP.white, size: 10.5, leading: 15, weight: 600 }),
+        ...makeStatRowDark(CONTENT_X, 198, CONTENT_W),
+        ...cells,
+        T(CONTENT_X, 604, 240, 16, 'Ready to start?', 'subhead', { name: 'CTA title', color: BP.white, size: 12 }),
+        R(CONTENT_X, 628, 168, 34, BP.yellow, { name: 'CTA button' }),
+        T(CONTENT_X, 628, 168, 34, 'Book a session', 'chip', { name: 'CTA button label', color: BP.navy, size: 9.5, valign: 'middle' }),
+        T(COL_R.x, 604, COL_R.w, 58, '“Every lesson above was bought once. Learn from ours for free.”', 'pull-quote', { name: 'Closing quote', color: BP.white, size: 13, leading: 17 }),
+      ],
+    }
+  },
+}
+
+/* ------------------------- readiness & patterns ------------------------- */
+
+const readiness: BpTemplate = {
+  id: 'readiness',
+  name: 'Readiness & patterns',
+  hint: 'Readiness table, pattern band and three cards',
+  build: (opts) => ({
+    templateId: 'readiness',
+    name: 'Readiness & patterns',
+    bg: whiteBg(),
+    elements: [
+      ...graphHeader(opts?.heading ?? 'Ready for *AI-first*?'),
+      ...introStrip(150, 'Six dimensions, assessed honestly. Rate each from “not started” to “embedded” — the pattern that fits is usually obvious by the third row.', 38),
+      TABLE(CONTENT_X, 202, CONTENT_W, 206, [
+        ['#', 'Dimension', 'What we assess', 'Why it matters'],
+        ['1', 'Strategy & outcomes', 'Named outcomes, owners, measures', 'Without an owner, nothing compounds'],
+        ['2', 'Data readiness', 'Trusted, governed, shared data', 'Models amplify whatever data they meet'],
+        ['3', 'Platform & integration', 'Connected tools, single sign-on', 'Silos quietly tax every workflow'],
+        ['4', 'Security & governance', 'Controls embedded in the flow', 'Trust lost early is rarely regained'],
+        ['5', 'People & skills', 'Fluency tied to real tasks', 'Adoption decides the returns'],
+        ['6', 'Operating rhythm', 'Cadence, reviews, decision rights', 'Order decays without a heartbeat'],
+      ], {
+        name: 'Readiness table',
+        columns: [0.05, 0.22, 0.36, 0.37],
+        headerFill: BP.calloutTint,
+        headerColor: BP.navy,
+        fontSize: 8.5,
+      }),
+      R(CONTENT_X, 424, CONTENT_W, 32, BP.calloutTint, { name: 'Pattern band' }),
+      T(CONTENT_X, 424, CONTENT_W, 32, 'THREE OPERATING PATTERNS THAT SCALE', 'eyebrow', { name: 'Pattern band label', color: BP.navy, align: 'center', valign: 'middle', size: 10 }),
+      ...makePatternCards(CONTENT_X, 470, CONTENT_W, 186),
+      ...footerEls(),
+    ],
+  }),
+}
+
+/* -------------------------------- partners -------------------------------- */
+
+const partners: BpTemplate = {
+  id: 'partners',
+  name: 'Partnerships',
+  hint: 'Oversized count, intro strip and partner tables',
+  build: (opts) => ({
+    templateId: 'partners',
+    name: 'Partnerships',
+    bg: whiteBg(),
+    elements: [
+      T(CONTENT_X, 56, 320, 84, '800+', 'stat-numeral', { name: 'Partner count', color: BP.blueMid, size: 76, align: 'left' }),
+      T(CONTENT_X, 150, CONTENT_W, 34, opts?.heading ?? 'Technology partnerships. *Zero lock-in.*', 'heading', { name: 'Partners heading', size: 24 }),
+      ...introStrip(196, 'We integrate with the platforms you already run — and keep you free to change them. Two columns: the partners we build on most, and what each is best for.', 40),
+      TABLE(CONTENT_X, 252, COL_L.w, 196, [
+        ['Partner', 'Best for'],
+        ['Cloud A', 'Core infrastructure'],
+        ['Data platform', 'Governed data products'],
+        ['CRM suite', 'Customer workflows'],
+        ['Identity', 'Access & audit'],
+        ['Observability', 'Reliability signals'],
+      ], { name: 'Partner table one', headerFill: BP.calloutTint, headerColor: BP.navy, columns: [0.42, 0.58], fontSize: 8.5 }),
+      TABLE(COL_R.x, 252, COL_R.w, 196, [
+        ['Partner', 'Best for'],
+        ['Model provider', 'Reasoning & generation'],
+        ['Automation', 'Workflow orchestration'],
+        ['Security', 'Controls & compliance'],
+        ['Analytics', 'Decision support'],
+        ['Collaboration', 'Adoption & habits'],
+      ], { name: 'Partner table two', headerFill: BP.calloutTint, headerColor: BP.navy, columns: [0.42, 0.58], fontSize: 8.5 }),
+      ...makeFeatureRow(CONTENT_X, 472, CONTENT_W, 'No resale agenda', 'Recommendations follow fit, not margin. If your current stack is right, we say so.'),
+      ...makeFeatureRow(CONTENT_X, 524, CONTENT_W, 'Portable by design', 'Data models and prompts documented so any partner can operate what we build.'),
+      ...makeFeatureRow(CONTENT_X, 576, CONTENT_W, 'Exit-ready', 'Every engagement leaves you able to continue without us — that is the point.'),
+      ...footerEls(),
+    ],
+  }),
+}
+
 /* -------------------------------- blank -------------------------------- */
 
 const blank: BpTemplate = {
@@ -360,7 +708,26 @@ const blank: BpTemplate = {
   build: () => ({ templateId: 'blank', name: 'Blank page', bg: whiteBg(), elements: [] }),
 }
 
-export const BP_TEMPLATES: BpTemplate[] = [cover, contents, twoColumn, stage, diagram, tablePage, faq, backCover, blank]
+export const BP_TEMPLATES: BpTemplate[] = [
+  cover,
+  contents,
+  mosaic,
+  chart,
+  twoColumn,
+  wheel,
+  stageOpener,
+  acrossStages,
+  outcomes,
+  darkStats,
+  readiness,
+  partners,
+  stage,
+  diagram,
+  tablePage,
+  faq,
+  backCover,
+  blank,
+]
 
 export const templateById = (id: string): BpTemplate => BP_TEMPLATES.find((t) => t.id === id) ?? blank
 
@@ -374,19 +741,19 @@ export function buildStarterDoc(): { title: string; company: string; pages: BpPa
   const pages: BpPage[] = [
     buildTemplatePage('cover'),
     buildTemplatePage('contents'),
-    buildTemplatePage('two-column', { heading: 'Why disorder is *expensive*' }),
-    buildTemplatePage('stage', { stageNumber: 1, stageName: 'Discover', stageQuestion: 'What is really going wrong — and for whom?' }),
-    buildTemplatePage('two-column', { heading: 'Order first: the *principles*' }),
-    buildTemplatePage('diagram', { heading: 'The order-first *operating model*', caption: 'Figure 1 · Three moves, repeated until order is the default.' }),
-    buildTemplatePage('stage', { stageNumber: 2, stageName: 'Design', stageQuestion: 'What would good look like on one page?' }),
-    buildTemplatePage('table'),
-    buildTemplatePage('two-column', { heading: 'Governance that *holds*' }),
-    buildTemplatePage('stage', { stageNumber: 3, stageName: 'Deliver', stageQuestion: 'How do we land this without losing the thread?' }),
+    buildTemplatePage('mosaic', { heading: 'The operating model on *one page*' }),
+    buildTemplatePage('chart', { heading: 'The *value paradox*' }),
+    buildTemplatePage('two-column', { heading: 'How we *deliver*' }),
+    buildTemplatePage('wheel', { heading: 'One journey, *four stages*' }),
+    buildTemplatePage('stage-opener', { stageNumber: 1, stageName: 'Discover', stageQuestion: 'What is really going wrong — and for whom?' }),
+    buildTemplatePage('stage-opener', { stageNumber: 2, stageName: 'Design', stageQuestion: 'What would good look like on one page?' }),
+    buildTemplatePage('stage-opener', { stageNumber: 3, stageName: 'Deliver', stageQuestion: 'How do we land this without losing the thread?' }),
+    buildTemplatePage('across-stages', { heading: 'What runs across *every stage*' }),
+    buildTemplatePage('outcomes', { heading: 'Outcomes that *compound*' }),
+    buildTemplatePage('dark-stats', { heading: 'Lessons from the *field*' }),
+    buildTemplatePage('readiness', { heading: 'Ready for *AI-first*?' }),
+    buildTemplatePage('partners'),
     buildTemplatePage('faq'),
-    buildTemplatePage('stage', { stageNumber: 4, stageName: 'Adopt', stageQuestion: 'How does the new rhythm become the normal rhythm?' }),
-    buildTemplatePage('two-column', { heading: 'What good looks like in *90 days*' }),
-    buildTemplatePage('diagram', { heading: 'From blueprint to *backlog*', caption: 'Figure 2 · Sequence the work so every step funds the next.' }),
-    buildTemplatePage('table', { heading: 'The investment *view*' }),
     buildTemplatePage('back-cover'),
   ]
   return { title: 'Blueprint for the Order-First Enterprise', company: '[COMPANY]', pages }
