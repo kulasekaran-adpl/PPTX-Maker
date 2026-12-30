@@ -69,7 +69,7 @@ function PageList() {
               {i + 1}
             </button>
             <button className="slide-thumb" onClick={() => selectPage(i)} title={page.name}>
-              <PageView page={page} zoom={px} pageIndex={i} totalPages={doc.pages.length} company={doc.company} />
+              <PageView page={page} zoom={px} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} />
             </button>
             <div className="slide-tools">
               <button title="Duplicate page" onClick={() => duplicatePage(i)}>

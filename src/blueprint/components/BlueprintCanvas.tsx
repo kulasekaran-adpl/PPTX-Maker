@@ -366,7 +366,7 @@ export function BlueprintCanvas() {
               zoom={z}
               pageIndex={currentIndex}
               totalPages={doc.pages.length}
-              company={doc.company}
+              company={doc.company} title={doc.title}
               interactive={!editing}
               hideIds={editing ? [editing] : []}
               onElementPointerDown={onElementPointerDown}

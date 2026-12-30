@@ -106,7 +106,7 @@ const cover: BpTemplate = {
       R(486, -36, 176, 176, null, { name: 'Cover ring small', shape: 'ellipse', stroke: BP.yellow, strokeWidth: 1, fillOpacity: 0, opacity: 0.5 }),
       ...logoPlaceholder(60, 54, BP.white),
       T(60, 196, 492, 20, '2026 Edition', 'cover-edition', { name: 'Edition line', color: BP.yellow }),
-      T(60, 228, 492, 168, 'Blueprint for the *Order-First* Enterprise', 'cover-title', {
+      T(60, 228, 492, 168, '{title}', 'cover-title', {
         name: 'Cover title',
         color: BP.white,
         accentGelasio: true,
@@ -803,5 +803,5 @@ export function buildStarterDoc(): { title: string; company: string; pages: BpPa
     buildTemplatePage('faq'),
     buildTemplatePage('back-cover'),
   ]
-  return { title: 'Blueprint for the Order-First Enterprise', company: '[COMPANY]', pages }
+  return { title: 'Blueprint for the *Order-First* Enterprise', company: '[COMPANY]', pages }
 }

@@ -15,15 +15,19 @@ export interface BpRenderCtx {
   pageIndex: number
   totalPages: number
   company: string
+  title: string
 }
 
-/** Dynamic footer placeholders: {page} (zero-padded), {pageRaw}, {total}, {company}. */
+/** Dynamic placeholders: {page} (zero-padded), {pageRaw}, {total}, {company}
+ *  (footer) and {title} (document title — drives the cover heading).
+ *  {title} runs last so a title containing other braces stays literal. */
 export function resolvePlaceholders(text: string, ctx: BpRenderCtx): string {
   return text
     .replace(/\{page\}/gi, String(ctx.pageIndex + 1).padStart(2, '0'))
     .replace(/\{pageRaw\}/gi, String(ctx.pageIndex + 1))
     .replace(/\{total\}/gi, String(ctx.totalPages))
     .replace(/\{company\}/gi, ctx.company || '[COMPANY]')
+    .replace(/\{title\}/gi, () => ctx.title || '[TITLE]')
 }
 
 /* --------------------------- rich text --------------------------- */
@@ -556,6 +560,7 @@ export interface PageViewProps {
   pageIndex: number
   totalPages: number
   company: string
+  title?: string
   interactive?: boolean
   hideIds?: string[]
   className?: string
@@ -569,13 +574,14 @@ export function PageView({
   pageIndex,
   totalPages,
   company,
+  title = '',
   interactive = false,
   hideIds = [],
   className,
   style,
   onElementPointerDown,
 }: PageViewProps) {
-  const ctx: BpRenderCtx = { pageIndex, totalPages, company }
+  const ctx: BpRenderCtx = { pageIndex, totalPages, company, title }
   const bg = page.bg
   return (
     <div

@@ -73,7 +73,7 @@ export function BlueprintShell({
       <div className="bp-print-root" aria-hidden>
         {doc.pages.map((page, i) => (
           <div key={page.id} className="bp-print-page">
-            <PageView page={page} zoom={1} pageIndex={i} totalPages={doc.pages.length} company={doc.company} />
+            <PageView page={page} zoom={1} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} />
           </div>
         ))}
       </div>
@@ -468,7 +468,7 @@ function BlueprintPreview({ onClose }: { onClose: () => void }) {
   return (
     <div className="preview-overlay" onClick={onClose}>
       <div className="preview-stage" onClick={(e) => e.stopPropagation()}>
-        <PageView page={page} zoom={zoom} pageIndex={i} totalPages={doc.pages.length} company={doc.company} className="preview-slide" />
+        <PageView page={page} zoom={zoom} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} className="preview-slide" />
       </div>
       <div className="preview-bar" onClick={(e) => e.stopPropagation()}>
         <button className="btn tiny" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>
