@@ -34,6 +34,7 @@ interface BpRun {
   italic?: boolean
   gelasio?: boolean
   underline?: boolean
+  color?: string
 }
 
 interface BpParagraph {
@@ -42,11 +43,12 @@ interface BpParagraph {
   blank: boolean
 }
 
-const INLINE = /(\*\*[^*]+\*\*|\^[^^\n]+?\^|\*[^*\s][^*]*\*|__[^_]+__)/g
+
 
 /**
  * Blueprint inline markup (character overrides):
  *   **bold**   *italic accent*   ^Gelasio accent^   __underline__
+ *   {#0081BC}coloured words{/#}   (multi-colour text, composes with the above)
  * In styles flagged accentGelasio (Heading, Pull quote, …) an *italic*
  * run renders in Gelasio Italic at the style's accent size — that is
  * how accent words are built. ^…^ forces Gelasio anywhere.
@@ -57,14 +59,83 @@ export function parseBpText(raw: string, bullets: boolean): BpParagraph[] {
     if (line.trim() === '') return { runs: [], bullet: false, blank: true }
     const forcedBullet = /^\s*[-•]\s+/.test(line)
     const clean = forcedBullet ? line.replace(/^\s*[-•]\s+/, '') : line
-    const parts = clean.split(INLINE).filter((p) => p !== '')
-    const runs: BpRun[] = parts.map((p) => {
-      if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return { text: p.slice(2, -2), bold: true }
-      if (p.startsWith('^') && p.endsWith('^') && p.length > 2) return { text: p.slice(1, -1), gelasio: true, italic: true }
-      if (p.startsWith('__') && p.endsWith('__') && p.length > 4) return { text: p.slice(2, -2), underline: true }
-      if (p.startsWith('*') && p.endsWith('*') && p.length > 2) return { text: p.slice(1, -1), italic: true }
-      return { text: p }
-    })
+    /* State-machine scan so every format composes at any nesting
+       (**bold {#hex}…{/#} still bold**). A marker only toggles when its
+       closing partner exists later in the line (mirrors the old regex
+       parser); otherwise it stays literal text. */
+    const runs: BpRun[] = []
+    let bold = false
+    let italic = false
+    let gelasio = false
+    let underline = false
+    const colorStack: string[] = []
+    let buf = ''
+    const flush = () => {
+      if (!buf) return
+      const run: BpRun = { text: buf }
+      if (bold) run.bold = true
+      if (italic || gelasio) run.italic = true
+      if (gelasio) run.gelasio = true
+      if (underline) run.underline = true
+      if (colorStack.length) run.color = colorStack[colorStack.length - 1]
+      const last = runs[runs.length - 1]
+      if (
+        last &&
+        last.bold === run.bold &&
+        last.italic === run.italic &&
+        last.gelasio === run.gelasio &&
+        last.underline === run.underline &&
+        last.color === run.color
+      ) {
+        last.text += buf
+      } else {
+        runs.push(run)
+      }
+      buf = ''
+    }
+    let i = 0
+    while (i < clean.length) {
+      const ch = clean[i]
+      if (ch === '*' && clean[i + 1] === '*' && (bold || clean.indexOf('**', i + 2) > i + 2)) {
+        flush()
+        bold = !bold
+        i += 2
+      } else if (
+        ch === '*' &&
+        clean[i + 1] !== '*' &&
+        (italic || (clean[i + 1] && !/\s/.test(clean[i + 1]) && clean.indexOf('*', i + 1) > i + 1))
+      ) {
+        flush()
+        italic = !italic
+        i += 1
+      } else if (ch === '^' && (gelasio || clean.indexOf('^', i + 1) > i + 1)) {
+        flush()
+        gelasio = !gelasio
+        i += 1
+      } else if (ch === '_' && clean[i + 1] === '_' && (underline || clean.indexOf('__', i + 2) > i + 2)) {
+        flush()
+        underline = !underline
+        i += 2
+      } else if (ch === '{') {
+        const open = clean.slice(i).match(/^\{#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\}/)
+        if (open) {
+          flush()
+          colorStack.push(open[0].slice(1, -1))
+          i += open[0].length
+        } else if (clean.startsWith('{/#}', i)) {
+          flush()
+          colorStack.pop()
+          i += 4
+        } else {
+          buf += ch
+          i += 1
+        }
+      } else {
+        buf += ch
+        i += 1
+      }
+    }
+    flush()
     if (runs.length === 0) runs.push({ text: '' })
     return { runs, bullet: forcedBullet || bullets, blank: false }
   })
@@ -125,6 +196,7 @@ function TextBody({ el, zoom, ctx }: { el: BpTextEl; zoom: number; ctx: BpRender
                       fontWeight: r.bold ? 700 : undefined,
                       textDecoration: r.underline || el.underline ? 'underline' : undefined,
                       fontSize: isAccent ? el.size * el.accentScale * zoom : undefined,
+                      color: r.color,
                     }}
                   >
                     {r.text}

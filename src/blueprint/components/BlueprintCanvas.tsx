@@ -553,6 +553,7 @@ function TextEditor({
   return (
     <textarea
       ref={ref}
+      data-bp-editing={el.id}
       className="inline-text"
       defaultValue={el.text}
       onChange={(e) => onChange(e.target.value)}
