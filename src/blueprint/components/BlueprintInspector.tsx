@@ -41,6 +41,32 @@ function ElementInspector() {
 
   const apply = (patch: Partial<BpEl> | ((el: BpEl) => Partial<BpEl>)) => patchEls(selection, patch)
 
+  /* Multi-colour text: colour just the selected words inside the inline
+     editor by wrapping the textarea selection in {#HEX}…{/#} markup.
+     With no live selection it falls back to colouring the whole box. */
+  const applySelectionColor = (hex: string | null) => {
+    if (!text) return
+    const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-text')
+    if (ta && ta.dataset.bpEditing === text.id && ta.selectionStart !== ta.selectionEnd) {
+      const s = ta.selectionStart
+      const e = ta.selectionEnd
+      const sel = ta.value.slice(s, e)
+      const wrapped = hex
+        ? sel
+            .split('\n')
+            .map((l) => (l ? `{#${hex.replace('#', '')}}${l}{/#}` : l))
+            .join('\n')
+        : sel.replace(/\{#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\}|\{\/#\}/g, '')
+      const next = ta.value.slice(0, s) + wrapped + ta.value.slice(e)
+      apply({ text: next } as Partial<BpEl>)
+      ta.value = next
+      ta.focus()
+      ta.setSelectionRange(s, s + wrapped.length)
+      return
+    }
+    if (hex) apply({ color: hex } as Partial<BpEl>)
+  }
+
   const kindLabel = many
     ? `${selectedEls.length} objects`
     : text
@@ -299,6 +325,49 @@ function ElementInspector() {
               </div>
             </div>
             <ColorField label="Colour" value={text.color} swatches={BP_SWATCHES} placeholder="#0F1A2D" onChange={(v) => apply({ color: v ?? BP.navy })} />
+          </Row>
+          <Row cols={1}>
+            <div className="field">
+              <span className="field-label">Selected text colour</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                {BP_SWATCHES.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    title={`${s.name} — colour the selected words (double-click the text box and select first)`}
+                    onMouseDown={(ev) => {
+                      ev.preventDefault()
+                      applySelectionColor(s.value)
+                    }}
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      border: '1px solid rgba(15,26,45,0.25)',
+                      background: s.value,
+                      cursor: 'pointer',
+                      padding: 0,
+                      flex: 'none',
+                    }}
+                  />
+                ))}
+                <button
+                  type="button"
+                  className="btn tiny"
+                  title="Remove colour markup from the selected words"
+                  onMouseDown={(ev) => {
+                    ev.preventDefault()
+                    applySelectionColor(null)
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+              <span className="hint">
+                Double-click the text box, select a few words, then tap a colour — that part changes colour, the rest stays. No selection → whole box
+                recolours.
+              </span>
+            </div>
           </Row>
           <Row>
             <div className="field">
