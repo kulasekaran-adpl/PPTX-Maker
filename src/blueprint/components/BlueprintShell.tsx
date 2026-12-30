@@ -5,6 +5,7 @@ import { BP, PAGE_H, PAGE_W } from '../tokens'
 import { IMG, L, R, SVGEL, TABLE, T, inkIsLightForBg } from '../factories'
 import {
   makeBlueprintArt,
+  makeButton,
   makeCallout,
   makeChartPanel,
   makeChip,
@@ -73,7 +74,7 @@ export function BlueprintShell({
       <div className="bp-print-root" aria-hidden>
         {doc.pages.map((page, i) => (
           <div key={page.id} className="bp-print-page">
-            <PageView page={page} zoom={1} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} />
+            <PageView page={page} zoom={1} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} enableLinks />
           </div>
         ))}
       </div>
@@ -252,6 +253,11 @@ function BlueprintToolbar() {
     addElements([SVGEL(s.x - 60, s.y - 40, 420, 240)])
     toast('SVG inserted — paste your own markup in the Inspector')
   }
+  const insertButton = () => {
+    const s = spot()
+    addElements(makeButton(s.x - 95, s.y - 22, 190, 44, 'Learn more', ''))
+    toast('Button inserted — set its Label and Link in the Inspector')
+  }
   const insertImagePlaceholder = () => {
     const s = spot()
     addElements([IMG(s.x - 60, s.y - 40, 300, 200, '', { name: 'Picture' })])
@@ -353,6 +359,9 @@ function BlueprintToolbar() {
       </button>
       <button className="btn tiny" onClick={insertSvg} title="Insert SVG artwork (edit markup in the Inspector)">
         ∿ SVG
+      </button>
+      <button className="btn tiny" onClick={insertButton} title="Insert a clickable button — set Label + Link in the Inspector (opens in Preview and PDF)">
+        ⬢ Button
       </button>
 
       <span className="divider" />
@@ -468,7 +477,7 @@ function BlueprintPreview({ onClose }: { onClose: () => void }) {
   return (
     <div className="preview-overlay" onClick={onClose}>
       <div className="preview-stage" onClick={(e) => e.stopPropagation()}>
-        <PageView page={page} zoom={zoom} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} className="preview-slide" />
+        <PageView page={page} zoom={zoom} pageIndex={i} totalPages={doc.pages.length} company={doc.company} title={doc.title} enableLinks className="preview-slide" />
       </div>
       <div className="preview-bar" onClick={(e) => e.stopPropagation()}>
         <button className="btn tiny" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>

@@ -1,5 +1,7 @@
 import React, { useRef } from 'react'
-import type { BpBgOrb, BpEl, BpImageEl, BpLineEl, BpPageBackground, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
+import type { BpBgOrb, BpButtonEl, BpEl, BpImageEl, BpLineEl, BpPageBackground, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
+import { BUTTON_VARIANTS } from '../components'
+import { normalizeHref } from './BpElementView'
 import { useBlueprintStore } from '../state/useBlueprintStore'
 import { BP, BP_FONTS, BP_FONT_STACK, BP_SWATCHES, PAGE_H, PAGE_W, PARAGRAPH_STYLES, type BpParagraphStyle } from '../tokens'
 import { T } from '../factories'
@@ -36,6 +38,7 @@ function ElementInspector() {
   const line = first.kind === 'line' ? (first as BpLineEl) : null
   const table = first.kind === 'table' ? (first as BpTableEl) : null
   const svg = first.kind === 'svg' ? (first as BpSvgEl) : null
+  const button = first.kind === 'button' ? (first as BpButtonEl) : null
   const fileRef = useRef<HTMLInputElement>(null)
   const svgFileRef = useRef<HTMLInputElement>(null)
 
@@ -79,7 +82,9 @@ function ElementInspector() {
             ? 'Line'
             : table
               ? 'Table'
-              : 'SVG'
+              : button
+                ? 'Button'
+                : 'SVG'
 
   const applyBrandColor = (hex: string) => {
     if (text) apply({ color: hex } as Partial<BpEl>)
@@ -616,6 +621,126 @@ function ElementInspector() {
       )}
 
       {table && <TableInspector table={table} apply={apply} />}
+
+      {button && (
+        <Section title="Button">
+          <Row cols={1}>
+            <Field label="Label">
+              <TextInput value={button.label} onChange={(v) => apply({ label: v } as Partial<BpEl>)} />
+            </Field>
+            <Field label="Link (opens in a new tab)">
+              <TextInput
+                value={button.href}
+                placeholder="https://example.com"
+                onChange={(v) => apply({ href: v } as Partial<BpEl>)}
+              />
+            </Field>
+          </Row>
+          <Row cols={1}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <button
+                className="btn tiny"
+                disabled={!button.href.trim()}
+                onClick={() => window.open(normalizeHref(button.href), '_blank', 'noopener,noreferrer')}
+              >
+                Test link ↗
+              </button>
+              <span className="hint" style={{ margin: 0 }}>
+                Clickable in Preview and in the exported PDF.
+              </span>
+            </div>
+          </Row>
+          <div className="field">
+            <span className="field-label">Style preset</span>
+            <div className="bp-bg-presets">
+              {Object.entries(BUTTON_VARIANTS).map(([name, preset]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="bp-bg-preset"
+                  onClick={() => apply(preset as Partial<BpEl>)}
+                >
+                  <span
+                    className="bp-bg-swatch"
+                    style={{
+                      background: preset.fill
+                        ? `linear-gradient(120deg, ${preset.fill}, ${preset.gradientTo ?? preset.fill})`
+                        : 'transparent',
+                    }}
+                  />
+                  <span style={{ textTransform: 'capitalize' }}>{name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <Row>
+            <ColorField label="Fill" value={button.fill} swatches={BP_SWATCHES} placeholder="#0081BC" allowNone onChange={(v) => apply({ fill: v } as Partial<BpEl>)} />
+            <ColorField label="Gradient to" value={button.gradientTo ?? null} swatches={BP_SWATCHES} placeholder="#00457B" allowNone onChange={(v) => apply({ gradientTo: v } as Partial<BpEl>)} />
+          </Row>
+          <Row>
+            <ColorField label="Text colour" value={button.ink} swatches={BP_SWATCHES} placeholder="#FFFFFF" onChange={(v) => apply({ ink: v ?? BP.white } as Partial<BpEl>)} />
+            <div className="field">
+              <span className="field-label">Angle</span>
+              <Seg
+                value={String(button.gradientAngle ?? 120)}
+                onChange={(v) => apply({ gradientAngle: Number(v) } as Partial<BpEl>)}
+                options={[
+                  { value: '90', label: '→' },
+                  { value: '120', label: '↘' },
+                  { value: '180', label: '↓' },
+                  { value: '225', label: '↙' },
+                ]}
+              />
+            </div>
+          </Row>
+          <Row>
+            <Field label="Text size">
+              <NumberInput value={button.fontSize} min={6} max={40} step={0.5} onChange={(v) => apply({ fontSize: v } as Partial<BpEl>)} suffix="pt" />
+            </Field>
+            <Field label="Letter spacing">
+              <NumberInput value={button.charSpacing} min={-1} max={8} step={0.2} onChange={(v) => apply({ charSpacing: v } as Partial<BpEl>)} suffix="pt" />
+            </Field>
+          </Row>
+          <Row>
+            <Toggle label="Bold" checked={button.bold} onChange={(on) => apply({ bold: on } as Partial<BpEl>)} />
+            <Toggle label="ALL CAPS" checked={button.uppercase} onChange={(on) => apply({ uppercase: on } as Partial<BpEl>)} />
+          </Row>
+          <Row>
+            <Field label="Corner radius (999 = pill)">
+              <NumberInput value={button.radius} min={0} max={999} step={1} onChange={(v) => apply({ radius: v } as Partial<BpEl>)} suffix="pt" />
+            </Field>
+            <div className="field">
+              <span className="field-label">Corners</span>
+              <div className="row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                <button className="btn tiny" onClick={() => apply({ radius: 999 } as Partial<BpEl>)}>Pill</button>
+                <button className="btn tiny" onClick={() => apply({ radius: 10 } as Partial<BpEl>)}>Rounded</button>
+                <button className="btn tiny" onClick={() => apply({ radius: 0 } as Partial<BpEl>)}>Square</button>
+              </div>
+            </div>
+          </Row>
+          <Row>
+            <div className="field">
+              <span className="field-label">Label align</span>
+              <Seg
+                value={button.align}
+                onChange={(v) => apply({ align: v } as Partial<BpEl>)}
+                options={[
+                  { value: 'left', label: '⬅' },
+                  { value: 'center', label: '⬌' },
+                  { value: 'right', label: '➡' },
+                ]}
+              />
+            </div>
+            <Toggle label="Drop shadow" checked={button.shadow} onChange={(on) => apply({ shadow: on } as Partial<BpEl>)} />
+          </Row>
+          <Row>
+            <ColorField label="Stroke" value={button.stroke} swatches={BP_SWATCHES} placeholder="#0F1A2D" allowNone onChange={(v) => apply({ stroke: v } as Partial<BpEl>)} />
+            <Field label="Stroke width">
+              <NumberInput value={button.strokeWidth} min={0} max={12} step={0.25} onChange={(v) => apply({ strokeWidth: v } as Partial<BpEl>)} suffix="pt" />
+            </Field>
+          </Row>
+        </Section>
+      )}
 
       {svg && (
         <Section title="SVG artwork">

@@ -4,7 +4,7 @@
  * and driven by the Blueprint paragraph styles.
  * ------------------------------------------------------------------ */
 
-import type { BpEl, BpImageEl, BpLineEl, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from './types'
+import type { BpButtonEl, BpEl, BpImageEl, BpLineEl, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from './types'
 import { BP, paragraphStyleById } from './tokens'
 import { uid } from '../lib/util'
 
@@ -168,6 +168,45 @@ export function TABLE(
     rotation: 0,
     opacity: 1,
     ...rest,
+  }
+}
+
+/** Button element factory — gradient pill by default, fully styleable. */
+export function BUTTON(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  label = 'Learn more',
+  href = '',
+  o: Partial<BpButtonEl> = {},
+): BpButtonEl {
+  return {
+    id: uid('bpb'),
+    kind: 'button',
+    label,
+    href,
+    fill: BP.blueMid,
+    fillOpacity: 1,
+    gradientTo: BP.blueDark,
+    gradientAngle: 120,
+    ink: BP.white,
+    fontSize: 12,
+    bold: true,
+    uppercase: false,
+    charSpacing: 0.4,
+    align: 'center',
+    radius: 999,
+    stroke: null,
+    strokeWidth: 0,
+    shadow: true,
+    x,
+    y,
+    w,
+    h,
+    rotation: 0,
+    opacity: 1,
+    ...o,
   }
 }
 

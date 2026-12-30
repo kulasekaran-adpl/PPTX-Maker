@@ -1,5 +1,5 @@
 import React from 'react'
-import type { BpEl, BpImageEl, BpLineEl, BpPage, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
+import type { BpButtonEl, BpEl, BpImageEl, BpLineEl, BpPage, BpRectEl, BpSvgEl, BpTableEl, BpTextEl } from '../types'
 import { BP, BP_FONT_STACK, PAGE_H, PAGE_W } from '../tokens'
 import { hexToRgba } from '../../theme'
 import { blueprintArtMarkup, inkIsLightForBg, shadeHex } from '../factories'
@@ -241,6 +241,65 @@ function RectBody({ el, zoom }: { el: BpRectEl; zoom: number }) {
       }}
     />
   )
+}
+
+/** Normalise a user-typed href: bare domains gain https://, anchors/mailto pass through. */
+export function normalizeHref(href: string): string {
+  const h = (href ?? '').trim()
+  if (!h) return ''
+  if (/^(https?:|mailto:|tel:|#|\/)/i.test(h)) return h
+  return `https://${h}`
+}
+
+function ButtonBody({ el, zoom, links }: { el: BpButtonEl; zoom: number; links: boolean }) {
+  const alpha = el.fill && el.fill.length === 9 ? parseInt(el.fill.slice(7), 16) / 255 : el.fillOpacity
+  const background = !el.fill
+    ? 'transparent'
+    : el.gradientTo && el.fill.startsWith('#') && el.gradientTo.startsWith('#')
+      ? `linear-gradient(${el.gradientAngle ?? 120}deg, ${hexToRgba(el.fill, alpha)} 0%, ${hexToRgba(el.gradientTo, alpha)} 100%)`
+      : hexToRgba(el.fill, alpha)
+  const style: React.CSSProperties = {
+    width: '100%',
+    height: '100%',
+    boxSizing: 'border-box',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: el.align === 'left' ? 'flex-start' : el.align === 'right' ? 'flex-end' : 'center',
+    padding: `0 ${Math.max(6, 12 * zoom)}px`,
+    background,
+    border:
+      el.stroke && el.strokeWidth > 0 ? `${Math.max(0.6, el.strokeWidth * zoom)}px solid ${el.stroke}` : undefined,
+    borderRadius: el.radius * zoom,
+    boxShadow: el.shadow ? `0 ${Math.max(2, 6 * zoom)}px ${Math.max(4, 16 * zoom)}px rgba(15,26,45,0.28)` : undefined,
+    textDecoration: 'none',
+    pointerEvents: links ? 'auto' : undefined,
+  }
+  const label = (
+    <span
+      style={{
+        fontFamily: BP_FONT_STACK.Montserrat,
+        fontSize: el.fontSize * zoom,
+        fontWeight: el.bold ? 700 : 600,
+        color: el.ink,
+        letterSpacing: `${el.charSpacing * zoom}px`,
+        textTransform: el.uppercase ? 'uppercase' : undefined,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      }}
+    >
+      {el.label}
+    </span>
+  )
+  const href = normalizeHref(el.href)
+  if (links && href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" style={style}>
+        {label}
+      </a>
+    )
+  }
+  return <div style={style}>{label}</div>
 }
 
 function LineBody({ el, zoom }: { el: BpLineEl; zoom: number }) {
@@ -499,12 +558,15 @@ export function BpElementView({
   zoom,
   ctx,
   interactive = false,
+  links = false,
   onPointerDown,
 }: {
   el: BpEl
   zoom: number
   ctx: BpRenderCtx
   interactive?: boolean
+  /** render buttons as real anchors (Preview + print/PDF only) */
+  links?: boolean
   onPointerDown?: (e: React.PointerEvent) => void
 }) {
   let inner: React.ReactNode = null
@@ -525,6 +587,7 @@ export function BpElementView({
   else if (el.kind === 'line') inner = <LineBody el={el} zoom={zoom} />
   else if (el.kind === 'image') inner = <ImageBody el={el} zoom={zoom} interactive={interactive} />
   else if (el.kind === 'table') inner = <TableBody el={el} zoom={zoom} />
+  else if (el.kind === 'button') inner = <ButtonBody el={el} zoom={zoom} links={links && !interactive} />
   else inner = <SvgBody el={el} interactive={interactive} />
 
   return (
@@ -543,7 +606,7 @@ export function BpElementView({
         transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
         transformOrigin: 'center center',
         opacity: el.opacity,
-        pointerEvents: interactive ? 'auto' : 'none',
+        pointerEvents: interactive || (links && el.kind === 'button' && !!el.href.trim()) ? 'auto' : 'none',
         cursor: interactive && !el.locked ? 'move' : 'default',
       }}
     >
@@ -561,6 +624,8 @@ export interface PageViewProps {
   totalPages: number
   company: string
   title?: string
+  /** render button links as real anchors (Preview + print root only) */
+  enableLinks?: boolean
   interactive?: boolean
   hideIds?: string[]
   className?: string
@@ -575,6 +640,7 @@ export function PageView({
   totalPages,
   company,
   title = '',
+  enableLinks = false,
   interactive = false,
   hideIds = [],
   className,
@@ -683,6 +749,7 @@ export function PageView({
             zoom={zoom}
             ctx={ctx}
             interactive={interactive}
+            links={enableLinks}
             onPointerDown={onElementPointerDown ? (e) => onElementPointerDown(e, el.id) : undefined}
           />
         )
