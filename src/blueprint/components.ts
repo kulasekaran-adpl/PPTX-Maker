@@ -4,9 +4,10 @@
  * with the normal canvas / inspector tools.
  * ------------------------------------------------------------------ */
 
-import type { BpEl, BpRectEl } from './types'
+import type { BpButtonEl, BpEl, BpRectEl } from './types'
 import { BP, CONTENT_W } from './tokens'
 import {
+  BUTTON,
   IMG,
   L,
   R,
@@ -157,6 +158,32 @@ export function makeChip(
     R(x + 10, y + 8, 6, 6, dot, { name: 'Badge dot', shape: 'ellipse' }),
     T(x + 21, y, w - 27, 22, label, 'chip', { name: 'Badge label', color: ink, valign: 'middle', align: 'left' }),
   ]
+}
+
+/** Button (premium): gradient pill with shadow + hyperlink. Six style
+ *  variants; label, link, colours, radius, type — everything editable. */
+export type ButtonVariant = 'primary' | 'navy' | 'yellow' | 'orange' | 'outline' | 'light'
+
+export const BUTTON_VARIANTS: Record<ButtonVariant, Partial<BpButtonEl>> = {
+  primary: { fill: BP.blueMid, gradientTo: BP.blueDark, gradientAngle: 120, ink: BP.white, stroke: null, strokeWidth: 0, shadow: true },
+  navy: { fill: BP.navy, gradientTo: BP.blueDark, gradientAngle: 120, ink: BP.white, stroke: null, strokeWidth: 0, shadow: true },
+  yellow: { fill: BP.yellow, gradientTo: BP.orange, gradientAngle: 120, ink: BP.navy, stroke: null, strokeWidth: 0, shadow: true },
+  orange: { fill: BP.orange, gradientTo: BP.yellow, gradientAngle: 120, ink: BP.white, stroke: null, strokeWidth: 0, shadow: true },
+  outline: { fill: null, gradientTo: null, gradientAngle: 120, ink: BP.blueDark, stroke: BP.blueMid, strokeWidth: 1.5, shadow: false },
+  light: { fill: BP.white, gradientTo: BP.calloutTint, gradientAngle: 120, ink: BP.navy, stroke: '#D8DEE4', strokeWidth: 1, shadow: true },
+}
+
+export function makeButton(
+  x: number,
+  y: number,
+  w = 190,
+  h = 44,
+  label = 'Learn more',
+  href = '',
+  variant: ButtonVariant = 'primary',
+  extra: Partial<BpButtonEl> = {},
+): BpEl[] {
+  return [BUTTON(x, y, w, h, label, href, { ...BUTTON_VARIANTS[variant], ...extra })]
 }
 
 /** Hairline rule used between rows / under headings. */

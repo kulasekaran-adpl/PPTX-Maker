@@ -110,7 +110,29 @@ export interface BpSvgEl extends BpBase {
   markup: string // inline SVG markup; '' renders a placeholder
 }
 
-export type BpEl = BpTextEl | BpImageEl | BpRectEl | BpLineEl | BpTableEl | BpSvgEl
+/** Clickable button: label + hyperlink (opens in a new tab from Preview
+ *  and in the exported PDF; inert while editing on the canvas). */
+export interface BpButtonEl extends BpBase {
+  kind: 'button'
+  label: string
+  href: string
+  fill: string | null
+  fillOpacity: number // 0..1
+  gradientTo?: string | null
+  gradientAngle?: number // CSS deg, default 120
+  ink: string // label colour
+  fontSize: number // pt
+  bold: boolean
+  uppercase: boolean
+  charSpacing: number // pt
+  align: 'left' | 'center' | 'right'
+  radius: number // pt (999 = pill)
+  stroke: string | null
+  strokeWidth: number // pt
+  shadow: boolean
+}
+
+export type BpEl = BpTextEl | BpImageEl | BpRectEl | BpLineEl | BpTableEl | BpSvgEl | BpButtonEl
 
 /** One blurred colour glow on a page background ("blur colors in side only").
  *  x/y are fractions of page width/height (0..1), r a fraction of page width. */

@@ -10,6 +10,7 @@ import { BP, COL_L, COL_R, CONTENT_W, CONTENT_X, FOOTER_Y } from './tokens'
 import { IMG, L, R, SVGEL, TABLE, T } from './factories'
 import {
   makeBlueprintArt,
+  makeButton,
   makeCallout,
   makeCapabilityTable,
   makeChartPanel,
@@ -372,7 +373,7 @@ const backCover: BpTemplate = {
         'cover-subtitle',
         { name: 'Back cover body', color: BP.white },
       ),
-      ...makeStageBar(60, 480, 360, 'Book a discovery session', BP.blueBright, 42),
+      ...makeButton(60, 480, 248, 46, 'Book a discovery session', '', 'orange'),
       T(60, 700, 400, 16, '{company}  ·  yourcompany.com', 'footer', { name: 'Back cover footer', color: BP.white }),
       ...logoPlaceholder(420, 692, BP.white),
     ],
@@ -536,8 +537,7 @@ const acrossStages: BpTemplate = {
       ...makePullQuote(COL_L.x, 516, COL_L.w, '“Fluency is not a training day. It is a hundred small correct decisions.”', '— Programme lead', 82),
       R(COL_R.x, 516, COL_R.w, 82, BP.navy, { name: 'CTA block' }),
       T(COL_R.x + 18, 530, COL_R.w - 36, 14, 'Ready when the basics are', 'subhead', { name: 'CTA block title', color: BP.white, size: 11 }),
-      R(COL_R.x + 18, 552, 132, 30, BP.yellow, { name: 'CTA button' }),
-      T(COL_R.x + 18, 552, 132, 30, 'Start the conversation', 'chip', { name: 'CTA button label', color: BP.navy, size: 8.5, valign: 'middle' }),
+      ...makeButton(COL_R.x + 18, 552, 178, 32, 'Start the conversation', '', 'yellow', { fontSize: 10 }),
       ...footerEls(),
     ],
   }),
@@ -624,8 +624,7 @@ const darkStats: BpTemplate = {
         ...makeStatRowDark(CONTENT_X, 198, CONTENT_W),
         ...cells,
         T(CONTENT_X, 604, 240, 16, 'Ready to start?', 'subhead', { name: 'CTA title', color: BP.white, size: 12 }),
-        R(CONTENT_X, 628, 168, 34, BP.yellow, { name: 'CTA button' }),
-        T(CONTENT_X, 628, 168, 34, 'Book a session', 'chip', { name: 'CTA button label', color: BP.navy, size: 9.5, valign: 'middle' }),
+        ...makeButton(CONTENT_X, 628, 168, 34, 'Book a session', '', 'yellow', { fontSize: 10.5 }),
         T(COL_R.x, 604, COL_R.w, 58, '“Every lesson above was bought once. Learn from ours for free.”', 'pull-quote', { name: 'Closing quote', color: BP.white, size: 13, leading: 17 }),
       ],
     }
