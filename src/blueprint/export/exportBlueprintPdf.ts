@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { toPng } from 'html-to-image'
 import type { BlueprintDoc, BpPage } from '../types'
 import { PAGE_H, PAGE_W } from '../tokens'
-import { PageView } from '../components/BpElementView'
+import { PageView, normalizeHref } from '../components/BpElementView'
 import { captureOptions } from '../../export/exportPdf'
 
 /* ------------------------------------------------------------------
@@ -17,7 +17,8 @@ import { captureOptions } from '../../export/exportPdf'
  *
  * Fallback (buildBlueprintPdf): the same <PageView> rasterised through
  * html-to-image + jsPDF (mirroring exportPdf.ts) for a one-click file
- * download — pixel-faithful, text as image.
+ * download — pixel-faithful, text as image, with real PDF link
+ * annotations overlaid on button elements so they stay clickable.
  * ------------------------------------------------------------------ */
 
 export interface BpPdfOptions {
@@ -64,6 +65,7 @@ async function capturePageDom(page: BpPage, index: number, doc: BlueprintDoc, zo
           pageIndex: index,
           totalPages: doc.pages.length,
           company: doc.company,
+          title: doc.title,
         }),
       )
     })
@@ -97,6 +99,14 @@ export async function buildBlueprintPdf(doc: BlueprintDoc, opts: BpPdfOptions = 
     if (i > 0) pdf.addPage([PAGE_W, PAGE_H], 'portrait')
     const dataUrl = await capturePageDom(doc.pages[i], i, doc, zoom)
     pdf.addImage(dataUrl, 'PNG', 0, 0, PAGE_W, PAGE_H, `page-${i + 1}`, 'FAST')
+    /* The page is a raster image, so overlay real PDF link annotations at
+       each button's geometry (jsPDF units are pt here — element coords map
+       1:1). Rotated buttons use their unrotated box as the hit area. */
+    for (const el of doc.pages[i].elements) {
+      if (el.kind === 'button' && el.href.trim()) {
+        pdf.link(el.x, el.y, el.w, el.h, { url: normalizeHref(el.href) })
+      }
+    }
   }
   opts.onProgress?.(total, total, 'Writing PDF')
   return pdf.output('blob')
