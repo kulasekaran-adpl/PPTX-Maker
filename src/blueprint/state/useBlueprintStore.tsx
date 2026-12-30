@@ -92,6 +92,28 @@ export function makeStarterDoc(): BlueprintDoc {
   }
 }
 
+/**
+ * Migrate documents saved before the {title} placeholder existed: the old
+ * Cover template hard-coded the starter title as element text. Swap that
+ * exact string for '{title}' so Document → Title drives the cover, and
+ * give the untouched default title its Gelasio accent markup.
+ */
+export function migrateTitlePlaceholders(doc: BlueprintDoc): BlueprintDoc {
+  const pages = doc.pages.map((pg) => ({
+    ...pg,
+    elements: pg.elements.map((el) =>
+      el.kind === 'text' && el.text === 'Blueprint for the *Order-First* Enterprise'
+        ? { ...el, text: '{title}' }
+        : el,
+    ),
+  }))
+  const title =
+    doc.title === 'Blueprint for the Order-First Enterprise'
+      ? 'Blueprint for the *Order-First* Enterprise'
+      : doc.title
+  return { ...doc, title, pages }
+}
+
 function freshPageIds(page: BpPage): BpPage {
   return {
     ...page,
@@ -127,7 +149,7 @@ export function BlueprintStoreProvider({
       if (raw) {
         const parsed = JSON.parse(raw)
         if (parsed?.doc?.pages?.length) {
-          hist.reset({ ...makeStarterDoc(), ...parsed.doc })
+          hist.reset(migrateTitlePlaceholders({ ...makeStarterDoc(), ...parsed.doc }))
         }
       }
       const p = localStorage.getItem(PREF_KEY)
@@ -509,7 +531,7 @@ export function BlueprintStoreProvider({
         toast('That file is not a blueprint project', 'warn')
         return
       }
-      hist.set({ ...makeStarterDoc(), ...incoming }, 'Open project')
+      hist.set(migrateTitlePlaceholders({ ...makeStarterDoc(), ...incoming }), 'Open project')
       setCurrentIndex(0)
       setSelection([])
       toast('Blueprint loaded', 'ok')

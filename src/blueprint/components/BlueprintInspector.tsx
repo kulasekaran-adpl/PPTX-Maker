@@ -1045,7 +1045,7 @@ function PageAndDocSettings() {
 
       <Section title="Document" defaultOpen={false}>
         <Row cols={1}>
-          <Field label="Title">
+          <Field label="Title (shown on the cover)">
             <TextInput value={doc.title} onChange={(v) => patchDoc({ title: v }, 'Document title')} />
           </Field>
           <Field label="Company (used in the footer)">
@@ -1053,7 +1053,7 @@ function PageAndDocSettings() {
           </Field>
         </Row>
         <p className="hint">
-          {doc.pages.length} pages · {doc.title}
+          {doc.pages.length} pages · wrap a word in *asterisks* in the title for a Gelasio italic accent on the cover.
         </p>
         <div className="quick-grid">
           <button className="btn tiny" onClick={loadStarter}>
