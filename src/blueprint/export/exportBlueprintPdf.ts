@@ -23,8 +23,9 @@ import { captureOptions } from '../../export/exportPdf'
  *
  * Fallback (buildBlueprintPdf): the same <PageView> rasterised through
  * html-to-image + jsPDF (mirroring exportPdf.ts) for a one-click file
- * download — pixel-faithful, text as image, with real PDF link
- * annotations overlaid on button elements so they stay clickable.
+ * download — pixel-faithful page image with real PDF link annotations
+ * overlaid on button elements, an invisible-but-selectable text layer
+ * (for copy/search engines), and ADPL Deck Studio metadata.
  * ------------------------------------------------------------------ */
 
 export interface BpPdfOptions {
@@ -42,6 +43,32 @@ export function cleanMetaText(raw: string | null | undefined): string {
     .replace(/\*\*|__|\^|\*/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/** Exact metadata written into the downloadable PDF — also used by the
+ *  Export menu preview so what the user sees is what gets embedded
+ *  (Chrome's own PDF viewer doesn't display these fields). */
+export function pdfMetadataFor(doc: BlueprintDoc): {
+  title: string
+  author: string
+  subject: string
+  keywords: string
+  creator: string
+  producer: string
+  language: string
+} {
+  const metaTitle = cleanMetaText(doc.title) || 'Blueprint'
+  const companyName = cleanMetaText(doc.company)
+  const author = companyName && companyName !== '[COMPANY]' ? companyName : 'ADPL Deck Studio'
+  return {
+    title: metaTitle,
+    author,
+    subject: metaTitle,
+    keywords: [metaTitle, companyName, 'Blueprint', 'ADPL Deck Studio'].filter(Boolean).join(', '),
+    creator: 'ADPL Deck Studio',
+    producer: 'ADPL Deck Studio',
+    language: 'en',
+  }
 }
 
 /** Open the browser print dialog over the dedicated print root. The page
@@ -202,18 +229,16 @@ export async function buildBlueprintPdf(doc: BlueprintDoc, opts: BpPdfOptions = 
   const zoom = pxPerInch / 72
 
   const pdf = new jsPDF({ unit: 'pt', format: [PAGE_W, PAGE_H], orientation: 'portrait', compress: true })
-  const metaTitle = cleanMetaText(doc.title) || 'Blueprint'
-  const companyName = cleanMetaText(doc.company)
-  const author = companyName && companyName !== '[COMPANY]' ? companyName : 'ADPL Deck Studio'
+  const meta = pdfMetadataFor(doc)
   pdf.setProperties({
-    title: metaTitle,
-    author,
-    subject: metaTitle,
-    keywords: [metaTitle, companyName, 'Blueprint', 'ADPL Deck Studio'].filter(Boolean).join(', '),
-    creator: 'ADPL Deck Studio',
-    producer: 'ADPL Deck Studio',
+    title: meta.title,
+    author: meta.author,
+    subject: meta.subject,
+    keywords: meta.keywords,
+    creator: meta.creator,
+    producer: meta.producer,
   } as any)
-  if (typeof (pdf as any).setLanguage === 'function') (pdf as any).setLanguage('en')
+  if (typeof (pdf as any).setLanguage === 'function') (pdf as any).setLanguage(meta.language)
 
   const total = doc.pages.length
   for (let i = 0; i < total; i += 1) {
