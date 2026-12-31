@@ -2,9 +2,15 @@ import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { toPng } from 'html-to-image'
-import type { BlueprintDoc, BpPage } from '../types'
+import type { BlueprintDoc, BpPage, BpTableEl, BpTextEl } from '../types'
 import { PAGE_H, PAGE_W } from '../tokens'
-import { PageView, normalizeHref } from '../components/BpElementView'
+import {
+  PageView,
+  normalizeHref,
+  parseBpText,
+  resolvePlaceholders,
+  type BpRenderCtx,
+} from '../components/BpElementView'
 import { captureOptions } from '../../export/exportPdf'
 
 /* ------------------------------------------------------------------
@@ -27,10 +33,31 @@ export interface BpPdfOptions {
   onProgress?: (done: number, total: number, label: string) => void
 }
 
-/** Open the browser print dialog over the dedicated print root. */
-export async function printBlueprint(): Promise<void> {
+/** Plain-text version of a title/company string for PDF metadata:
+ *  strips inline markup ({#hex} colours, **bold**, *italic*, ^gelasio^, __u__). */
+export function cleanMetaText(raw: string | null | undefined): string {
+  if (!raw) return ''
+  return raw
+    .replace(/\{#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\}|\{\/#\}/g, '')
+    .replace(/\*\*|__|\^|\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Open the browser print dialog over the dedicated print root. The page
+ *  <title> briefly becomes the document title so the saved PDF carries it
+ *  as metadata (browsers take the PDF Title from the document title). */
+export async function printBlueprint(title?: string): Promise<void> {
+  const prev = document.title
+  const clean = title ? cleanMetaText(title) : ''
+  if (clean) document.title = clean
+  const restore = () => {
+    document.title = prev
+  }
+  window.addEventListener('afterprint', restore, { once: true })
   if (document.fonts?.ready) await document.fonts.ready
   window.print()
+  setTimeout(restore, 1500)
 }
 
 /** Wait for <img> elements inside `node` to finish decoding. */
@@ -80,18 +107,113 @@ async function capturePageDom(page: BpPage, index: number, doc: BlueprintDoc, zo
   }
 }
 
+/**
+ * Invisible-but-selectable text layer over the raster page. The visible
+ * page stays pixel-perfect, while readers (and search engines indexing
+ * the PDF on a website) can select and extract the real text. Drawn at
+ * opacity 0 via a jsPDF graphics state; fonts are Base-14 stand-ins
+ * (Montserrat→Helvetica, Gelasio→Times) since the layer is never seen.
+ */
+function addTextLayer(pdf: any, page: BpPage, doc: BlueprintDoc, pageIndex: number): void {
+  const GState = (pdf as any).GState
+  if (!GState) return
+  const ctx: BpRenderCtx = { pageIndex, totalPages: doc.pages.length, company: doc.company, title: doc.title }
+  const fontFor = (font: string, bold: boolean, italic: boolean): [string, string] => {
+    const fam = font === 'Gelasio' ? 'times' : 'helvetica'
+    return [fam, bold && italic ? 'bolditalic' : bold ? 'bold' : italic ? 'italic' : 'normal']
+  }
+  pdf.setGState(new GState({ opacity: 0 }))
+  try {
+    for (const el of page.elements) {
+      if (el.hidden) continue
+      if (el.kind === 'text') {
+        const t = el as BpTextEl
+        const paragraphs = parseBpText(resolvePlaceholders(t.text, ctx), t.bullets)
+        const [fam, sty] = fontFor(t.font, t.bold, t.italic)
+        pdf.setFont(fam, sty)
+        pdf.setFontSize(t.size)
+        const lineH = t.leading ?? t.size * t.lineSpacing
+        const pad = t.padding || 0
+        const maxW = Math.max(10, t.w - pad * 2)
+        let y = t.y + pad + t.size
+        for (const p of paragraphs) {
+          if (p.blank) {
+            y += lineH * 0.55
+            continue
+          }
+          let text = p.runs.map((r) => r.text).join('')
+          if (t.uppercase) text = text.toUpperCase()
+          if (p.bullet) text = `• ${text}`
+          for (const line of pdf.splitTextToSize(text, maxW) as string[]) {
+            let x = t.x + pad
+            if (t.align === 'center') x = t.x + pad + Math.max(0, (maxW - pdf.getTextWidth(line)) / 2)
+            else if (t.align === 'right') x = t.x + pad + Math.max(0, maxW - pdf.getTextWidth(line))
+            pdf.text(line, x, y)
+            y += lineH
+          }
+        }
+      } else if (el.kind === 'table') {
+        const tb = el as BpTableEl
+        const rows = tb.rows?.length ?? 0
+        if (!rows) continue
+        const cols = Math.max(1, ...tb.rows.map((r) => r.length))
+        const rawCols =
+          tb.columns && tb.columns.length === cols && tb.columns.every((n) => Number.isFinite(n) && n > 0)
+            ? tb.columns
+            : Array.from({ length: cols }, () => 1 / cols)
+        const total = rawCols.reduce((a, b) => a + b, 0) || cols
+        const fracs = rawCols.map((c) => c / total)
+        const rowH = tb.h / rows
+        const pad = tb.cellPadding || 7
+        tb.rows.forEach((row, ri) => {
+          const isHeader = ri === 0 && tb.headerRow
+          const size = isHeader ? tb.headerSize : tb.fontSize
+          let cx = tb.x
+          row.forEach((cell, ci) => {
+            const cw = tb.w * (fracs[ci] ?? 1 / cols)
+            pdf.setFont('helvetica', isHeader || (ci === 0 && tb.firstColBold) ? 'bold' : 'normal')
+            pdf.setFontSize(size)
+            const cellText = resolvePlaceholders(cell, ctx)
+            const lines = pdf.splitTextToSize(cellText, Math.max(10, cw - pad * 2)) as string[]
+            lines.forEach((ln: string, li: number) => {
+              pdf.text(ln, cx + pad, tb.y + ri * rowH + pad + size + li * size * 1.3)
+            })
+            cx += cw
+          })
+        })
+      } else if (el.kind === 'button') {
+        pdf.setFont('helvetica', el.bold ? 'bold' : 'normal')
+        pdf.setFontSize(el.fontSize)
+        const label = el.uppercase ? el.label.toUpperCase() : el.label
+        const tw = pdf.getTextWidth(label)
+        const x =
+          el.align === 'center' ? el.x + Math.max(0, (el.w - tw) / 2) : el.align === 'right' ? el.x + el.w - tw - 8 : el.x + 8
+        pdf.text(label, x, el.y + el.h / 2 + el.fontSize * 0.35)
+      }
+    }
+  } finally {
+    pdf.setGState(new GState({ opacity: 1 }))
+  }
+}
+
 export async function buildBlueprintPdf(doc: BlueprintDoc, opts: BpPdfOptions = {}): Promise<Blob> {
   const { jsPDF } = await import('jspdf')
   const pxPerInch = opts.pxPerInch ?? 200
   const zoom = pxPerInch / 72
 
   const pdf = new jsPDF({ unit: 'pt', format: [PAGE_W, PAGE_H], orientation: 'portrait', compress: true })
+  const metaTitle = cleanMetaText(doc.title) || 'Blueprint'
+  const companyName = cleanMetaText(doc.company)
+  const author = companyName && companyName !== '[COMPANY]' ? companyName : 'ADPL Deck Studio'
   pdf.setProperties({
-    title: doc.title || 'Blueprint',
-    author: 'ADPL',
-    creator: 'ADPL Blueprint Editor',
-    subject: doc.title || 'Blueprint',
-  })
+    title: metaTitle,
+    author,
+    subject: metaTitle,
+    keywords: [metaTitle, companyName, 'Blueprint', 'ADPL Deck Studio'].filter(Boolean).join(', '),
+    creator: 'ADPL Deck Studio',
+    producer: 'ADPL Deck Studio',
+  } as any)
+  if (typeof (pdf as any).setLanguage === 'function') (pdf as any).setLanguage('en')
 
   const total = doc.pages.length
   for (let i = 0; i < total; i += 1) {
@@ -107,6 +229,7 @@ export async function buildBlueprintPdf(doc: BlueprintDoc, opts: BpPdfOptions = 
         pdf.link(el.x, el.y, el.w, el.h, { url: normalizeHref(el.href) })
       }
     }
+    addTextLayer(pdf, doc.pages[i], doc, i)
   }
   opts.onProgress?.(total, total, 'Writing PDF')
   return pdf.output('blob')

@@ -125,7 +125,7 @@ function BlueprintTopBar({
     closeMenu()
     setBusy('Preparing print-ready PDF…')
     try {
-      await printBlueprint()
+      await printBlueprint(doc.title)
       toast('Choose “Save as PDF”, Letter, no margins — fonts embed automatically', 'ok')
     } catch {
       toast('Print failed — try the downloadable PDF instead', 'warn')
