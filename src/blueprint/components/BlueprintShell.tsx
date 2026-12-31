@@ -28,7 +28,7 @@ import {
   makeTimeline,
   makeWheel,
 } from '../components'
-import { buildBlueprintPdf, printBlueprint } from '../export/exportBlueprintPdf'
+import { buildBlueprintPdf, pdfMetadataFor, printBlueprint } from '../export/exportBlueprintPdf'
 import { PagePanel } from './PagePanel'
 import { BlueprintCanvas } from './BlueprintCanvas'
 import { BlueprintInspector } from './BlueprintInspector'
@@ -134,6 +134,8 @@ function BlueprintTopBar({
     }
   }
 
+  const meta = pdfMetadataFor(doc)
+
   const exportFilePdf = async () => {
     closeMenu()
     setBusy('Rendering PDF…')
@@ -200,9 +202,41 @@ function BlueprintTopBar({
                   <span>One-click Letter PDF at 200 dpi, rendered from the same page view you see here</span>
                 </button>
                 <div className="menu-sep" />
-                <div className="menu-option">
+                <div className="menu-option bp-pdf-meta">
+                  <b>PDF metadata — downloadable file</b>
+                  <dl>
+                    <div>
+                      <dt>Title</dt>
+                      <dd>{meta.title}</dd>
+                    </div>
+                    <div>
+                      <dt>Author</dt>
+                      <dd>{meta.author}</dd>
+                    </div>
+                    <div>
+                      <dt>Subject</dt>
+                      <dd>{meta.subject}</dd>
+                    </div>
+                    <div>
+                      <dt>Keywords</dt>
+                      <dd>{meta.keywords}</dd>
+                    </div>
+                    <div>
+                      <dt>Creator / Producer</dt>
+                      <dd>
+                        {meta.creator} / {meta.producer}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Language</dt>
+                      <dd>{meta.language}</dd>
+                    </div>
+                  </dl>
                   <p className="hint" style={{ margin: 0 }}>
-                    {doc.pages.length} pages · {BP_TEMPLATES.length} templates · Montserrat + Gelasio Italic, exact brand tokens.
+                    These values are written into the downloaded PDF. Chrome’s PDF viewer doesn’t display metadata fields,
+                    so check them here before exporting. The print path sets Title only — the browser writes its own
+                    Creator/Producer. · {doc.pages.length} pages · {BP_TEMPLATES.length} templates · Montserrat + Gelasio
+                    Italic, exact brand tokens.
                   </p>
                 </div>
               </div>
